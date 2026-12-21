@@ -67,3 +67,9 @@ Contenus de tiers : [NOTICE](NOTICE).
 - Tests : `node _session-patches/tests-automatiques/run_suite.js` (objectif : 0 KO).
 - Versions : [CHANGELOG.md](CHANGELOG.md).
 - Compilation et publication : [BUILD.md](BUILD.md) · Rôles : [GOVERNANCE.md](GOVERNANCE.md) · Signature de code : [docs/signature](docs/signature/CODE-SIGNING-POLICY.md).
+
+## Éditeur
+
+![Piacentini Labs](docs/identite-visuelle/piacentini-labs/piacentini-labs-horizontal-clair.png)
+
+Rosacorde est le premier logiciel publié par **Piacentini Labs** : https://github.com/piacentini-labs · https://jessy-piacentini.com/

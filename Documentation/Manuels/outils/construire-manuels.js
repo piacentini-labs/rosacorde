@@ -23,7 +23,12 @@ function inline(t) {
   const codes = []; t = t.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
   t = esc(t);
   t = t.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, a, u) => '<img src="' + u + '" alt="' + a + '">');
-  t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, a, u) => '<a href="' + u.replace(/\.md(#|$)/, '.html$1') + '">' + a + '</a>');
+  // Fichiers situés à la racine du dépôt (../../../X.md) : pas de version HTML hors ligne, on renvoie vers leur page publique sur GitHub.
+  t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, a, u) => {
+    const racine = /^(?:\.\.\/){3}([^/#)]+\.md)(#.*)?$/.exec(u);
+    if (racine) return '<a href="https://github.com/piacentini-labs/rosacorde/blob/main/' + racine[1] + (racine[2] || '') + '">' + a + '</a>';
+    return '<a href="' + u.replace(/\.md(#|$)/, '.html$1') + '">' + a + '</a>';
+  });
   t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(>«])\*([^*\s][^*]*?)\*(?=[\s).,;:<»]|$)/g, '$1<em>$2</em>');
   return t.replace(/\u0000(\d+)\u0000/g, (_, i) => '<code>' + esc(codes[+i]) + '</code>');
 }
