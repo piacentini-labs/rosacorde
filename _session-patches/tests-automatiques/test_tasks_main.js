@@ -1,0 +1,26 @@
+const fs = require('fs'), path = require('path'), os = require('os'), Module = require('module');
+let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(c ? '  ✔' : '  ✘ ECHEC:', m); };
+const D = fs.mkdtempSync(path.join(os.tmpdir(), 'tasks-')); process.env.AGENT_TASKS_DIR_TEST = D;
+const h = {};
+const el = { app: { requestSingleInstanceLock: () => true, whenReady: () => ({ then(f) { setImmediate(f); } }), on() {}, quit() {}, getPath: () => D, relaunch() {}, exit() {} }, BrowserWindow: function () { return { webContents: { on() {}, focus() {} }, loadFile() {}, on() {} }; }, ipcMain: { handle: (n, f) => { h[n] = f; } }, shell: {}, Menu: { buildFromTemplate: () => ({ popup() {} }) }, dialog: {} };
+const o = Module._load; Module._load = function (r, ...a) { return r === 'electron' ? el : o.call(this, r, ...a); };
+require(process.env.SRC + '/main.js');
+const rej = async (f, re) => { try { await f(); return false; } catch (e) { return re.test(e.message); } };
+setTimeout(async () => {
+  console.log('\n[T] Magasin des tâches (main.js réel, disque réel)');
+  const id = 'tabc123def-x1y2z3';
+  const t = { id, goal: 'But', status: 'running', root: 'C:\\P\\x', rootRel: 'x', updatedAt: '2026-10-02T10:00:00Z', counters: { actions: 7 }, checkpoints: 3, loop: [{ role: 'user', content: 'é'.repeat(1000) }] };
+  ok(await h['task-save'](null, id, t) === true && fs.existsSync(path.join(D, id, 'task.json')) && !fs.existsSync(path.join(D, id, 'task.json.tmp')), 'écriture atomique (pas de fichier temporaire restant)');
+  ok(JSON.stringify(await h['task-load'](null, id)) === JSON.stringify(t), 'relecture identique');
+  t.status = 'done'; t.updatedAt = '2026-10-02T11:00:00Z'; await h['task-save'](null, id, t);
+  ok((await h['task-load'](null, id)).status === 'done', 'mise à jour (remplacement) OK');
+  await h['task-save'](null, 'tzzz999zzz-aaaa', { ...t, id: 'tzzz999zzz-aaaa', updatedAt: '2026-10-02T12:00:00Z', status: 'paused' });
+  const list = await h['task-list'](null);
+  ok(list.length === 2 && list[0].id === 'tzzz999zzz-aaaa' && list[1].actions === 7 && list[1].checkpoints === 3 && !('loop' in list[0]), 'liste triée, résumée (sans le contexte)');
+  ok(await h['task-archive'](null, id, 3, { loop: [] }) === true && fs.existsSync(path.join(D, id, 'contexte-003.json')), 'archive de contexte');
+  ok(await rej(() => h['task-save'](null, '../../evil', {}), /invalide/) && await rej(() => h['task-save'](null, 'tabc123def-x1y2z3/../../x', {}), /invalide/), 'identifiants dangereux refusés (pas de sortie du dossier)');
+  ok(await h['task-load'](null, 'tnotexist00-aaaa') === null, 'tâche absente → null');
+  fs.mkdirSync(path.join(D, 'tbad000000-bbbb')); fs.writeFileSync(path.join(D, 'tbad000000-bbbb', 'task.json'), '{corrompu');
+  ok((await h['task-list'](null)).length === 2, 'fichier corrompu ignoré sans planter');
+  console.log(`\nTACHES-MAIN: ${pass} OK, ${fail} échec`); process.exit(0);
+}, 100);

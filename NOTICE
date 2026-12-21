@@ -1,0 +1,45 @@
+Rosacorde
+Copyright (C) 2026 Jessy Piacentini (Piacentini Labs)
+
+Ce programme est un logiciel libre : vous pouvez le redistribuer et le modifier selon les termes de la
+Licence publique générale GNU, version 3 uniquement (SPDX : GPL-3.0-only), publiée par la Free Software Foundation (voir le fichier LICENSE).
+
+Il est distribué dans l'espoir qu'il sera utile, mais SANS AUCUNE GARANTIE, sans même la garantie implicite
+de QUALITÉ MARCHANDE ou d'ADÉQUATION À UN USAGE PARTICULIER. Voir la licence pour les détails.
+
+NOM ET LOGO (termes additionnels permis par les articles 7 c et 7 e de la GPL-3.0)
+La licence ne concède aucun droit d'usage du nom « Rosacorde », de « Piacentini Labs » ni du logo à titre de marque.
+Une version modifiée et redistribuée doit porter un autre nom et un autre logo.
+
+--------------------------------------------------------------------------------------------------------------
+CONTENUS DE TIERS
+
+1) src/free-tiers.js : fichier généré à partir du catalogue de fournisseurs d'OmniRoute 3.8.51
+   (https://www.npmjs.com/package/omniroute), distribué sous licence MIT :
+
+MIT License
+
+Copyright (c) 2026 diegosouzapw
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+2) Composants installés séparément par npm (non inclus dans ce dépôt) : Electron et ses dépendances,
+   sous licences MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0 et CC0-1.0. Electron embarque Chromium,
+   Node.js et FFmpeg : leurs licences figurent dans LICENSE et LICENSES.chromium.html du paquet Electron et
+   doivent accompagner toute distribution binaire.

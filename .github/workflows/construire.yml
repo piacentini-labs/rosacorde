@@ -1,0 +1,91 @@
+# Construction de Rosacorde sur GitHub (machines fournies par GitHub). Ce workflow NE SIGNE RIEN :
+# il lance les tests, construit l'archive portable et l'installateur, calcule les empreintes SHA-256 et conserve les fichiers.
+# Il se lance à la main (onglet Actions) ou en poussant une étiquette de version (v0.1.0).
+name: Construire Rosacorde
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: construire-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Dépendances du projet
+        run: npm ci
+      - name: Suite de tests
+        working-directory: _session-patches/tests-automatiques
+        run: |
+          npm ci
+          node run_suite.js
+
+  construire:
+    needs: tests
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Dépendances du projet
+        run: npm ci
+      - name: L'étiquette correspond à la version du paquet
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Étiquette $env:GITHUB_REF_NAME différente de la version du paquet (v$v)." }
+      - name: Construire l'archive portable
+        shell: powershell
+        run: ./construire-installateur.ps1 -Format portable
+      - name: Construire l'installateur
+        shell: powershell
+        run: ./construire-installateur.ps1 -Format nsis
+      - name: Empreintes SHA-256
+        shell: pwsh
+        run: |
+          $fichiers = Get-ChildItem installateur -File | Where-Object { $_.Extension -in '.exe', '.zip' } | Sort-Object Name
+          if (-not $fichiers) { throw 'Aucun fichier produit.' }
+          $lignes = foreach ($f in $fichiers) { (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower() + ' *' + $f.Name }
+          [IO.File]::WriteAllText((Join-Path (Get-Location) 'installateur/SHA256SUMS.txt'), (($lignes -join "`n") + "`n"), (New-Object Text.UTF8Encoding $false))
+          Get-Content installateur/SHA256SUMS.txt
+      - name: Conserver les fichiers (non signés)
+        id: televerser
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rosacorde-non-signe
+          path: |
+            installateur/*.exe
+            installateur/*.zip
+            installateur/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attestation de provenance (dépôt public seulement)
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            installateur/*.exe
+            installateur/*.zip

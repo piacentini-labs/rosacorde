@@ -1,0 +1,58 @@
+/* ===== Nouvelle interface : structure modulaire (dock-ui.js). Uniquement les jetons de couleur existants, pour suivre les thèmes. ===== */
+.dk-tools{display:flex;gap:3px;align-items:center;flex-wrap:nowrap;min-width:0}
+.dk-presets{display:flex;gap:2px}
+.dk-tools .dk-on,.dk-presets .dk-on{background:var(--accent-soft);color:var(--accent-strong);font-weight:600}
+.dk-configs{max-width:170px;font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text)}
+.dk-tools .ab-btn{width:auto;min-width:26px;white-space:nowrap}
+/* La barre des six zones classiques est masquée (elle continue d'exister). */
+body.dk-on-mode>.app,body.dk-on-mode>.zfab{display:none!important}
+body.dk-on-mode .appbar .ab-cap{display:none}
+#dock{display:flex;position:relative;z-index:1;height:calc(100vh - var(--appbar-h));min-height:0;min-width:0;padding:0 4px 4px}
+.dk-col{display:flex;flex-direction:column;min-width:60px;min-height:0;overflow:hidden}
+.dk-split{flex:0 0 6px;border-radius:3px;touch-action:none}
+.dk-split.dk-v{cursor:col-resize}.dk-split.dk-h{cursor:row-resize}
+.dk-split:hover,.dk-split:focus-visible{background:var(--resize-hl);outline:none}
+.dpane{min-height:60px}
+.dpane>.zhead{flex:0 0 30px;height:30px}
+.dpane>.zhead::after{content:none}
+.dk-tabs{display:flex;gap:2px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.dk-tab{border:0;background:none;padding:3px 8px;border-radius:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.dk-tab.on{background:color-mix(in srgb,currentColor 16%,transparent);color:var(--text);font-weight:600}
+.dk-add{flex:0 0 34px;width:34px;border:0;background:transparent;color:var(--text-2);cursor:pointer}
+.dk-add option{color:var(--text);background:var(--panel)}
+.dk-ico{flex:0 0 auto;width:22px;height:20px;padding:0;border:0;background:none;border-radius:4px;font-size:12px;color:var(--text-2)}
+.dk-ico:hover{background:var(--accent-soft);color:var(--accent-strong)}
+.dpane>.zbody>[data-mod][data-dockoff]{display:none!important}
+.dpane[data-drop]{outline:2px dashed var(--accent);outline-offset:-3px}
+.dpane[data-drop="left"]{box-shadow:inset 8px 0 0 var(--accent)}
+.dpane[data-drop="right"]{box-shadow:inset -8px 0 0 var(--accent)}
+.dpane[data-drop="top"]{box-shadow:inset 0 8px 0 var(--accent)}
+.dpane[data-drop="bottom"]{box-shadow:inset 0 -8px 0 var(--accent)}
+/* Saisie attachée sous la conversation */
+.dattach{flex:0 0 auto;max-height:55%;border:0;border-radius:0;box-shadow:none;background:transparent}
+.dattach>.zbody{flex:0 1 auto;overflow:auto}
+.dattach>.zbody>.mod{flex:0 0 auto;overflow:visible;height:auto}
+.dattach .composer-side{padding:4px 8px 8px;height:auto}
+.dattach textarea{height:64px;flex:0 0 auto}
+/* Conversation centrée et aérée quand elle est large */
+#dock .dpane[data-mod="conversation"] .messages>*{max-width:820px;margin-left:auto;margin-right:auto}
+#dock .dpane[data-mod="conversation"] .dattach .composer-side{max-width:860px;width:100%;margin:0 auto}
+.dpane.dk-full{position:fixed;inset:0;z-index:900;border-radius:0}
+body.dk-fullmode .dk-split{visibility:hidden}
+.dk-exit{position:fixed;top:4px;right:10px;z-index:960;font-size:12px;padding:3px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);box-shadow:0 2px 8px var(--shadow-md)}
+body.dk-fullmode .dpane.dk-full>.zhead{padding-right:190px}
+.dk-panels{position:fixed;right:8px;top:calc(var(--appbar-h) + 4px);z-index:1700;width:440px;max-height:75vh;overflow:auto;columns:2;column-gap:12px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px var(--shadow-lg);padding:10px;font-size:13px}
+.dk-panels[hidden],.dk-exit[hidden]{display:none}
+.dk-panels label{display:block;padding:3px 2px;break-inside:avoid;cursor:pointer}
+.dk-panels .dk-hint,.dk-panels>button{column-span:all}
+.dk-panels .dk-hint{font-size:11.5px;color:var(--muted);margin:6px 0}
+body.has-backdrop #dock .dpane .zbody>.mod,body.has-backdrop #dock .dpane .sidebar,body.has-backdrop #dock .dpane .files,body.has-backdrop #dock .dpane .main .top,body.has-backdrop #dock .dpane .rootbox,body.has-backdrop #dock .dpane .composer{background:transparent}
+body.has-backdrop #dock .dattach{background:transparent}
+body.bd-blur #dock .dpane{backdrop-filter:blur(var(--zone-blur,0px))}
+body.has-backdrop #dock .dpane.dk-full{background:var(--panel)}
+@media (max-width:1200px){.dk-configs{max-width:110px}.appbar .ab-sw .ab-lbl{max-width:80px;overflow:hidden;text-overflow:ellipsis}}
+.dk-presets .ab-btn{border:1px solid var(--line);border-radius:6px;font-size:12px;padding:2px 8px}
+@media (max-width:1150px){.dk-lbl{display:none}body.dk-on-mode .appbar{gap:4px}body.dk-on-mode .appbar .ab-sw .ab-lbl,body.dk-on-mode .appbar .ab-logo{display:none}.dk-configs{max-width:96px}.dk-presets .ab-btn{padding:2px 5px}}
+.dk-col.dk-navcol{min-width:170px}
+.dpane.dk-collapsed{min-height:32px}.dpane.dk-collapsed>.zbody,.dpane.dk-collapsed>.dattach{display:none}
+.dk-presets .ab-btn.dk-on{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:700}
