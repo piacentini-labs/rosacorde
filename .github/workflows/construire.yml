@@ -1,12 +1,14 @@
 # Construction de Rosacorde sur GitHub (machines fournies par GitHub). Ce workflow NE SIGNE RIEN :
 # il lance les tests, construit l'archive portable et l'installateur, calcule les empreintes SHA-256 et conserve les fichiers.
-# Il se lance à la main (onglet Actions) ou en poussant une étiquette de version (v0.1.0).
+# Il se lance à la main (onglet Actions), en poussant une étiquette de version (v0.1.0) ou à l'ouverture d'une demande de fusion vers main (vérification exigée avant fusion).
 name: Construire Rosacorde
 
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -91,7 +93,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Attestation de provenance (dépôt public seulement)
-        if: ${{ !github.event.repository.private }}
+        if: ${{ github.event_name != 'pull_request' && !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
