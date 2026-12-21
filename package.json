@@ -19,7 +19,7 @@
     "dev": "electron ."
   },
   "dependencies": {
-    "electron": "^38.2.0"
+    "electron": "^45.8.2"
   },
   "allowScripts": {
     "electron@38.8.6": true
