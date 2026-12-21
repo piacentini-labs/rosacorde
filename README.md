@@ -72,4 +72,4 @@ Contenus de tiers : [NOTICE](NOTICE).
 
 ![Piacentini Labs](docs/identite-visuelle/piacentini-labs/piacentini-labs-horizontal-clair.png)
 
-Rosacorde est le premier logiciel publié par **Piacentini Labs** : https://github.com/piacentini-labs · https://jessy-piacentini.com/
+Rosacorde est le premier logiciel publié par **Piacentini Labs**, éditeur fondé par Jessy Piacentini : [organisation GitHub](https://github.com/piacentini-labs) · [page officielle de Rosacorde](https://jessy-piacentini.com/rosacorde) · [tous les logiciels](https://jessy-piacentini.com/logiciels-gratuits) · [site de Jessy Piacentini](https://jessy-piacentini.com/)
