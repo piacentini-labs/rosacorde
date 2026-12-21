@@ -1,0 +1,37 @@
+// Étape 4a : bibliothèque par références (aucun fichier copié, déplacé, modifié ou supprimé).
+const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
+const SRC = process.env.SRC || path.resolve(__dirname, '..', '..', 'src');
+const { createProjectStore } = require(path.join(SRC, 'project-store.js'));
+const { createLibrary, categoryOf } = require(path.join(SRC, 'library-store.js'));
+let ko = 0; const t = (nom, ok) => { console.log((ok ? '✔ ' : '✘ ECHEC: ') + nom); if (!ok) ko++; };
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p4a-')), data = path.join(dir, 'donnees'), lie = path.join(dir, 'lie'), ailleurs = path.join(dir, 'ailleurs');
+  const put = (f, c = 'x') => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, c); return f; };
+  const src = put(path.join(lie, 'contrat.pdf'), 'pdf'); put(path.join(lie, 'sous', 'photo.PNG')); put(path.join(lie, '.env'), 'CLE=1'); put(path.join(lie, 'node_modules', 'a.js')); put(path.join(lie, 'cle.pem'));
+  const imp = put(path.join(ailleurs, 'comptes.xlsx')), exp = put(path.join(ailleurs, 'réponse.docx'));
+  put(path.join(data, 'medias', '2026-12-20', 'Affiche', 'image', 'img.jpg')); put(path.join(data, 'medias', '2026-12-20', 'Affiche', 'image', 'img.json'), '{}');
+  const S = createProjectStore({ dir: () => data });
+  S.create({ type: 'dossier', name: 'Lié', folder: lie });
+  const a = S.create({ type: 'autonome', name: 'Magazine' }); put(path.join(a.folder, 'livrables', 'sommaire.md')); put(path.join(a.folder, 'versions', 'sommaire.md', 'v.md'));
+  const snapshot = () => { const out = []; const w = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const p = path.join(d, e.name); if (e.isDirectory()) w(p); else if (!p.includes('bibliotheque')) out.push(p + crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex') + fs.statSync(p).mtimeMs); }); w(dir); return out.sort().join('\n'); };
+  const before = snapshot();
+  const L = createLibrary({ dir: () => data, projects: () => S.list(), mediaDir: () => path.join(data, 'medias') });
+  t('import par référence, sans doublon, jamais de fichier secret', L.addReferences([imp, imp, path.join(lie, '.env')]) === 1 && L.addExport(exp) === 1);
+  const r = await L.scan(), by = n => r.items.find(i => i.name === n), names = r.items.map(i => i.name).sort().join();
+  t('inventaire complet, sans secrets, dépendances, versions ni fiches techniques', names === ['comptes.xlsx', 'contrat.pdf', 'img.jpg', 'photo.PNG', 'réponse.docx', 'sommaire.md'].sort().join());
+  t('entrante : fichiers importés et dossier lié', ['comptes.xlsx', 'contrat.pdf', 'photo.PNG'].every(n => by(n).space === 'entrante') && by('contrat.pdf').projectName === 'Lié' && by('comptes.xlsx').source === 'importé');
+  t('sortante : projet autonome, média généré, export', ['sommaire.md', 'img.jpg', 'réponse.docx'].every(n => by(n).space === 'sortante') && by('sommaire.md').projectName === 'Magazine' && by('img.jpg').projectName === 'Affiche');
+  t('catégorie, format et taille', by('photo.PNG').category === 'image' && by('photo.PNG').ext === 'png' && by('comptes.xlsx').category === 'tableur' && by('contrat.pdf').size === 3 && categoryOf('zip') === 'archive' && categoryOf('xyz') === 'autre');
+  t('accès par identifiant stable seulement', L.get(by('contrat.pdf').id).path === src && L.get('../x') === null && (await L.scan()).items.find(i => i.name === 'contrat.pdf').id === by('contrat.pdf').id);
+  t('aucun fichier créé, modifié ni supprimé (hors index de la bibliothèque)', snapshot() === before);
+  fs.renameSync(imp, imp + '.bouge');
+  t('fichier importé déplacé : signalé introuvable', (await L.scan()).items.find(i => i.name === 'comptes.xlsx').missing === true);
+  const small = createLibrary({ dir: () => data, projects: () => S.list(), maxPerSource: 1 });
+  t('très gros dossier : limite annoncée, jamais silencieuse', (await small.scan()).truncated.includes('Lié'));
+  for (let i = 0; i < 3000; i++) fs.writeFileSync(path.join(lie, 'sous', 'f' + i + '.txt'), '');
+  t('3 000 fichiers listés sans limite artificielle', (await L.scan()).items.filter(i => i.ext === 'txt').length === 3000);
+  put(path.join(data, 'bibliotheque', 'index.json'), '{abimé');
+  t('index abîmé : mis de côté, pas écrasé', (await L.scan()).items.length > 0 && fs.readdirSync(path.join(data, 'bibliotheque')).some(f => f.includes('illisible')));
+  fs.rmSync(dir, { recursive: true, force: true });
+  process.exit(ko ? 1 : 0);
+})();

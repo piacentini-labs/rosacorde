@@ -1,0 +1,14 @@
+node_modules/
+*.log
+*.bak
+.env
+*.env
+*.pem
+*.key
+engine-pool*.json
+*.sqlite*
+_backup-*/
+_construction-installateur/
+installateur/
+_session-patches/tests-automatiques/results/
+_session-patches/tests-automatiques/cpuprof_tmp/

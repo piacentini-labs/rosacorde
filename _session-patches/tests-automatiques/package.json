@@ -1,0 +1,8 @@
+{
+    "name":  "tests-automatiques",
+    "private":  true,
+    "description":  "Dependances de TEST uniquement (jsdom) - jamais chargees par l application.",
+    "devDependencies":  {
+                            "jsdom":  "^30.1.2"
+                        }
+}

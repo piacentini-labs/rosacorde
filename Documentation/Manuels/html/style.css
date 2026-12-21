@@ -1,0 +1,13 @@
+:root{--ac:#4B3BC4;--vert:#17A398;--nuit:#2A2168;--fond:#FBFAF7}
+*{box-sizing:border-box}body{font:11pt/1.55 "Segoe UI",system-ui,sans-serif;color:#1d1b2e;background:#fff;margin:0}
+.page{max-width:900px;margin:0 auto;padding:24px 28px}header.couv{border-bottom:3px solid var(--ac);padding-bottom:14px;margin-bottom:18px}
+header.couv img{height:46px}header.couv h1{font-size:25pt;color:var(--nuit);margin:10px 0 4px}header.couv p{margin:0;color:#555}
+nav.sommaire{background:var(--fond);border:1px solid #e3e0f2;border-radius:8px;padding:10px 18px;margin:0 0 22px}nav.sommaire h2{font-size:13pt;margin:4px 0 6px;color:var(--ac)}nav.sommaire ol,nav.sommaire ul{margin:2px 0;padding-left:20px}nav.sommaire ul{padding-left:18px;font-size:10pt;color:#444}
+nav.topnav{font-size:10pt;margin-bottom:10px}nav.topnav a{margin-right:10px}
+h2{font-size:17pt;color:var(--nuit);border-bottom:1px solid #e3e0f2;padding-bottom:3px;margin:26px 0 10px;break-after:avoid}h3{font-size:13pt;color:var(--ac);margin:18px 0 6px;break-after:avoid}h4{font-size:11.5pt;margin:12px 0 4px;break-after:avoid}
+a{color:var(--ac)}code{font:10pt Consolas,monospace;background:#f1effb;padding:1px 4px;border-radius:3px}pre{background:#1d1b2e;color:#f3f1ff;padding:10px 14px;border-radius:6px;overflow:auto;break-inside:avoid}pre code{background:none;color:inherit;padding:0}
+.tablewrap{overflow:auto;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:10pt}th{background:var(--nuit);color:#fff;text-align:left}th,td{border:1px solid #d9d5ee;padding:5px 8px;vertical-align:top}tr{break-inside:avoid}tbody tr:nth-child(even){background:#faf9fe}
+figure{margin:14px 0;text-align:center;break-inside:avoid}figure img{max-width:100%;border:1px solid #d9d5ee;border-radius:6px}figcaption{font-size:9.5pt;color:#555;margin-top:4px}
+aside.enc{border-left:5px solid var(--ac);background:#f4f2ff;padding:8px 12px;margin:12px 0;border-radius:0 6px 6px 0;break-inside:avoid}aside.attention{border-color:#d98a00;background:#fff6e3}aside.erreur{border-color:#c0392b;background:#fdecea}aside.astuce{border-color:var(--vert);background:#e8f7f5}
+ul,ol{padding-left:24px}li{margin:2px 0}footer.pied{margin-top:30px;border-top:1px solid #ddd;padding-top:8px;font-size:9pt;color:#666}
+@media print{.page{max-width:none;padding:0}nav.topnav{display:none}h2{break-before:auto}}@page{size:A4;margin:16mm 14mm 18mm}

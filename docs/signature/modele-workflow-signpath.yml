@@ -1,0 +1,70 @@
+# MODÈLE INACTIF — ne pas copier dans .github/workflows/ avant l'admission officielle de SignPath Foundation.
+# Il montre comment l'installateur construit par construire.yml serait envoyé à SignPath. Les valeurs entre < > sont à remplir
+# après admission (identifiant d'organisation SignPath, noms du projet et de la politique de signature).
+# Aucune signature n'existe à ce jour.
+name: Construire et signer (modèle)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  construire:
+    runs-on: windows-latest            # machine fournie par GitHub : exigé par SignPath pour les projets libres
+    outputs:
+      artifact-id: ${{ steps.televerser.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
+      - run: npm ci
+      - shell: powershell
+        run: ./construire-installateur.ps1 -Format nsis
+      - name: Téléverser l'installateur non signé
+        id: televerser
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installateur-non-signe
+          path: installateur/Rosacorde-Installation-*.exe
+          if-no-files-found: error
+
+  signer:
+    needs: construire
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Demander la signature (approbation manuelle dans SignPath)
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: '<ORGANIZATION_ID>'
+          project-slug: 'rosacorde'
+          signing-policy-slug: 'release-signing'
+          artifact-configuration-slug: 'installateur'
+          github-artifact-id: ${{ needs.construire.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: 'signe'
+          parameters: |
+            version: "<VERSION>"
+
+# Configuration d'artefact à créer dans SignPath (« installateur ») :
+#
+# <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+#   <parameters>
+#     <parameter name="version" required="true" />
+#   </parameters>
+#   <zip-file>
+#     <pe-file path="Rosacorde-Installation-${version}.exe" product-name="Rosacorde" product-version="${version}">
+#       <authenticode-sign />
+#     </pe-file>
+#   </zip-file>
+# </artifact-configuration>
+#
+# Politique de signature : approbation manuelle obligatoire, origine vérifiée par le connecteur GitHub de SignPath.
+# À contrôler lors du premier essai : les propriétés « nom du produit » et « version du produit » de l'installateur
+# doivent correspondre exactement à « Rosacorde » et à la version du paquet.
