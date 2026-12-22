@@ -14,7 +14,7 @@ const travail = path.resolve(process.env.ROSACORDE_TRAVAIL || path.join(os.tmpdi
 const dist = path.join(racine, 'node_modules', 'electron', 'dist'), exeE = path.join(dist, win ? 'electron.exe' : 'electron'), versionE = JSON.parse(fs.readFileSync(path.join(racine, 'package-lock.json'), 'utf8')).packages['node_modules/electron'].version;
 const possibles = win ? ['portable', 'nsis', 'sans-exe'] : ['portable', 'deb', 'appimage', 'nsis'], voulus = process.argv.slice(2)[0] === 'sommes' ? [] : process.argv.slice(2).length ? process.argv.slice(2) : possibles.filter(x => win || x !== 'nsis');
 for (const v of voulus) if (!possibles.includes(v)) throw Error('Distribution « ' + v + ' » inconnue sur ce système. Possibles : ' + possibles.join(', '));
-if (!fs.existsSync(exeE)) throw Error('Electron absent : lancez d’abord « npm ci ».');
+if (process.argv[2] !== 'sommes' && !fs.existsSync(exeE)) throw Error('Electron absent : lancez d’abord « npm ci ».');
 const sha = f => { const h = crypto.createHash('sha256'), b = Buffer.alloc(1 << 20), d = fs.openSync(f, 'r'); let n; while ((n = fs.readSync(d, b, 0, b.length)) > 0) h.update(b.subarray(0, n)); fs.closeSync(d); return h.digest('hex'); };
 const lancer = (cmd, args, o = {}) => { const r = spawnSync(cmd, args, { stdio: 'inherit', ...o }); if (r.status !== 0) throw Error(path.basename(cmd) + ' a échoué (code ' + r.status + (r.error ? ', ' + r.error.message : '') + ')'); };
 const vider = d => { fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true }); return d; };
