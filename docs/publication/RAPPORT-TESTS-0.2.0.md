@@ -29,7 +29,7 @@ Essais du 22/12/2026, sur les fichiers définitifs (empreintes dans `SHA256SUMS.
 - PC Linux physique, bureaux GNOME et KDE complets, distributions autres qu'Ubuntu 24.04.
 - Windows 10, processeurs ARM, second ordinateur réel, clé USB réelle.
 - Micro, caméra et lecture audio sous Linux.
-- Le workflow GitHub modifié : il n'a jamais été exécuté.
+- Les fichiers construits par GitHub : le workflow a réussi les tests et la construction sous Windows et Ubuntu, mais ses fichiers n'ont pas été essayés. Ils ne sont pas publiés.
 - L'installateur `.exe` n'a pas été bloqué sur le PC d'essai, mais il n'est pas signé : Windows peut le bloquer ailleurs.
 
 ## Problèmes rencontrés et solutions
