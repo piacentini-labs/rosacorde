@@ -37,17 +37,20 @@ node _session-patches/tests-distributions/essai-installe.js <programme installé
 Sous Windows, choisissez un dossier de travail hors de `AppData`, que Rosacorde protège.
 
 ## 4. Publier une version (procédure du mainteneur)
-1. Mettre à jour la version dans `package.json` et `CHANGELOG.md`, fusionner dans `main`.
-2. Créer l'étiquette `v<version>` (ex. `v0.2.0`) : le workflow **Construire Rosacorde** (`.github/workflows/construire.yml`) se lance sur des machines GitHub.
-3. Le workflow lance les tests, construit les distributions Windows et Linux, calcule `SHA256SUMS.txt` et conserve le tout comme fichiers du workflow (et, sur un dépôt public, une attestation de provenance).
-4. Relire le résultat, puis créer la version (« release ») GitHub en y joignant exactement ces fichiers et `SHA256SUMS.txt`.
+1. Mettre à jour la version dans `package.json`, `CHANGELOG.md`, `docs/publication/NOTES-<version>.md` et les manuels.
+2. Construire toutes les distributions, puis essayer **ces fichiers-là** (§ 3). Noter les résultats et les limites dans `docs/publication/`.
+3. Ouvrir une demande de fusion vers `main` : le workflow **Construire Rosacorde** lance les tests sous Windows et Linux et vérifie que tout se construit. Le contrôle `tests` doit réussir.
+4. Fusionner, créer l'étiquette `v<version>` et la release, avec les fichiers essayés et leur `SHA256SUMS.txt`.
+5. Télécharger de nouveau les fichiers publiés et comparer leurs empreintes.
+
+Les fichiers que le workflow construit servent de contrôle : il ne publie rien. Ils ne sont pas identiques octet par octet à ceux de la release (dates, compression).
 
 ## 5. Vérifier un téléchargement
 Chaque version publie les empreintes SHA-256. Dans PowerShell :
 ```powershell
 Get-FileHash .\Rosacorde-0.2.0-Windows-Installation.exe -Algorithm SHA256
 ```
-Comparez le résultat avec la ligne correspondante de `SHA256SUMS.txt` (ils doivent être identiques). Sous Linux : `sha256sum -c SHA256SUMS.txt --ignore-missing`. Sur un dépôt public, la provenance se vérifie aussi avec `gh attestation verify <fichier> --repo piacentini-labs/rosacorde`.
+Comparez le résultat avec la ligne correspondante de `SHA256SUMS.txt` (ils doivent être identiques). Sous Linux : `sha256sum -c SHA256SUMS.txt --ignore-missing`. Les fichiers de la 0.2.0 n'ont pas d'attestation de provenance GitHub ; ceux de la 0.1.0 en ont une (`gh attestation verify <fichier> --repo piacentini-labs/rosacorde`).
 
 ## 6. Signature numérique
 **Les fichiers publiés ne sont pas signés pour l'instant.** Windows peut donc afficher un avertissement (SmartScreen, contrôle intelligent des applications). La politique envisagée est décrite dans `docs/signature/`.

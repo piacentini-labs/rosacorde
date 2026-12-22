@@ -4,20 +4,20 @@ Ce document décrit comment un fichier téléchargé se rattache au code source.
 
 ```
 code source (dépôt GitHub piacentini-labs/rosacorde, branche protégée)
-   │  étiquette de version v<version> (relue et approuvée par l'approbateur)
+   │  construire.js (ordinateur du mainteneur) → six fichiers + SHA256SUMS.txt
    ▼
-workflow « Construire Rosacorde » (machines GitHub, sans intervention manuelle)
-   │  tests → archive portable + installateur → SHA256SUMS.txt
+essais réels de ces fichiers (Windows 11, Ubuntu 24.04 dans WSL2)
+   │  contrôle séparé par GitHub : tests et construction (workflow « Construire Rosacorde »)
    ▼
-fichiers conservés par GitHub + attestation de provenance (dépôt public)
-   │  [futur] demande de signature à SignPath, approbation manuelle
+étiquette v<version>  →  release GitHub (fichiers essayés + SHA256SUMS.txt)
+   │  [futur] construction par le workflow, signature SignPath, approbation manuelle
    ▼
-[futur] installateur signé  →  release GitHub (fichiers + SHA256SUMS.txt)
+[futur] installateur signé
 ```
 
 ## Ce que l'utilisateur peut vérifier aujourd'hui
 - **Empreinte SHA-256** de chaque fichier, publiée dans la release (voir [BUILD.md](../../BUILD.md), § 5).
-- **Attestation de provenance** GitHub : lie le fichier au workflow et à l'étiquette qui l'ont produit.
+- **Attestation de provenance** GitHub : pour la 0.1.0 seulement. Les fichiers de la 0.2.0, construits hors de GitHub, n'en ont pas.
 - **Exécutable Electron intact** : l'archive et l'installateur contiennent l'exécutable officiel d'Electron, vérifié par empreinte pendant la construction. Il est signé par ses propres auteurs.
 
 ## Ce qui est signé (futur)

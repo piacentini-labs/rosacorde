@@ -1,6 +1,6 @@
 # Rosacorde 0.2.0 : rapport de tests et de compatibilité
 
-Essais du 22/12/2026, sur les fichiers définitifs (empreintes dans `SHA256SUMS.txt`), sauf mention contraire. Rien n'est publié.
+Essais du 22/12/2026, sur les fichiers définitifs (empreintes dans `SHA256SUMS.txt`), sauf mention contraire.
 
 ## Systèmes utilisés
 
@@ -36,6 +36,7 @@ Essais du 22/12/2026, sur les fichiers définitifs (empreintes dans `SHA256SUMS.
 
 | Problème | Solution |
 |---|---|
+| Au tout premier lancement, les Paramètres s'ouvrent seuls avant que toutes les rubriques soient chargées : 20 affichées sur 34 | Non corrigé (déjà présent en 0.1.0, passager) : fermer puis rouvrir les Paramètres. Indiqué dans les manuels |
 | Les clés chiffrées par Windows sont illisibles sur un autre ordinateur | Clé locale dans le dossier portable. La personne qui possède ce dossier peut utiliser les clés : c'est indiqué dans le guide |
 | Certaines instances utilisaient sans le dire la clé de `~/.omniroute` ; copiées seules, elles auraient perdu leurs fournisseurs | La copie cherche la clé qui déchiffre vraiment chaque base et la range avec l'instance |
 | Les chemins enregistrés et la mémoire des projets étaient perdus après un déplacement | Correction automatique au lancement suivant |

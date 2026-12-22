@@ -1,6 +1,6 @@
 # Guide des conversations et des projets
 
-*Version de Rosacorde concernée : 0.1.0 · Dernière mise à jour : 21/12/2026*
+*Version de Rosacorde concernée : 0.2.0 · Dernière mise à jour : 22/12/2026*
 
 Ce guide explique comment mener vos discussions, les retrouver, et comment organiser un travail suivi avec les **projets** et la **bibliothèque**.
 
@@ -96,7 +96,7 @@ Ouvrez le module **Mes projets**. Il propose deux types de projets.
 | **＋ Discussion** | commence une discussion rattachée au projet |
 | **✎ Modifier** | change le nom, les consignes ou les droits |
 | **✕ Retirer** | enlève le projet de la liste ; le dossier et les fichiers ne sont pas touchés, les discussions sont conservées |
-| **🗑 Supprimer avec les fichiers** | projet autonome seulement : le dossier part à la **corbeille de Windows**, après confirmation ; discussions et exports sont conservés |
+| **🗑 Supprimer avec les fichiers** | projet autonome seulement : le dossier part à la **corbeille du système**, après confirmation ; discussions et exports sont conservés |
 
 ### 5.4 Les documents d'un projet autonome
 
@@ -105,13 +105,20 @@ Dépliez **Voir les documents du projet**. Les documents finaux (« livrables »
 | Bouton | Effet |
 |---|---|
 | **🕘 Versions** | liste les versions ; **Restaurer** rétablit l'une d'elles (la précédente est conservée) |
-| **🗑** | envoie le document à la corbeille de Windows, après confirmation |
+| **🗑** | envoie le document à la corbeille du système, après confirmation |
 | **＋ Ajouter des fichiers** | ajoute vos fichiers au projet |
 | **⇪ Exporter tout** | exporte les documents ; un document texte peut aussi être converti en Word ou PDF |
 
 ![Les documents d'un projet](images/projet-documents.png)
 
 > ⚠️ **Attention.** Où sont stockés les projets autonomes ? **Paramètres › Historique et stockage › Projets autonomes (emplacement des fichiers)** : vous pouvez choisir un autre disque. Rosacorde n'impose aucune limite de taille et ne déplace jamais les fichiers existants.
+
+### 5.5 Les projets d'une version portable
+
+Dans une version portable, les projets sont créés dans le dossier `Projets`, à côté du programme. Quand vous déplacez le dossier entier, Rosacorde corrige au lancement suivant les chemins qu'il avait enregistrés, y compris entre Windows et Linux.
+
+- Un projet **lié à un dossier extérieur** (par exemple `Documents`) n'est pas emporté : sur un autre ordinateur, choisissez de nouveau son dossier avec **✎ Modifier**.
+- La copie de l'environnement vers une version portable ne copie **ni les projets ni les discussions**. Copiez vous-même les fichiers dont vous avez besoin.
 
 ## 6. La bibliothèque
 
@@ -122,7 +129,7 @@ Le module **Bibliothèque** réunit **tous vos fichiers**, sans les copier : ce 
 - **Vignettes** (aperçu en images) et **Sélectionner** (plusieurs fichiers à la fois, par exemple pour exporter).
 - **＋ Importer des fichiers** ajoute des fichiers sans les déplacer.
 
-Supprimer un fichier depuis la bibliothèque l'envoie à la **corbeille de Windows**, après confirmation. Un simple retrait de la liste laisse le fichier à sa place.
+Supprimer un fichier depuis la bibliothèque l'envoie à la **corbeille du système**, après confirmation. Un simple retrait de la liste laisse le fichier à sa place.
 
 ![La bibliothèque](images/bibliotheque.png)
 
@@ -137,4 +144,5 @@ La zone **Fichiers / médias** affiche les fichiers joints et les médias géné
 | « Naviguez dans vos dossiers… » dans la conversation | vous êtes en mode Projet sans dossier : cliquez **💬 Conversation**, ou choisissez un dossier et **🛡️ Travailler ici** |
 | L'IA ne peut pas modifier mes fichiers | le droit est « lecture seule » : changez-le avec **✎ Modifier**, puis rouvrez **▶ Travailler ici** |
 | Un fichier n'apparaît pas dans la bibliothèque | cliquez ↻, ou vérifiez le filtre (catégorie, format, projet) |
+| Un projet lié est introuvable sur un autre ordinateur | son dossier n'y existe pas : **✎ Modifier › Choisir le dossier…** |
 | Je ne retrouve plus une discussion | utilisez la recherche : elle lit aussi le contenu des messages |

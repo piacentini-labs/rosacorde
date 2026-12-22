@@ -1,6 +1,6 @@
 # Guide des modèles locaux et distants
 
-*Version de Rosacorde concernée : 0.1.0 · Dernière mise à jour : 21/12/2026*
+*Version de Rosacorde concernée : 0.2.0 · Dernière mise à jour : 22/12/2026*
 
 Ce guide explique d'où viennent les réponses de Rosacorde, comment brancher une IA installée sur votre ordinateur ou un service sur Internet, et comment Rosacorde choisit entre elles.
 
@@ -32,7 +32,7 @@ Ce sont des tendances générales ; elles varient d'un modèle à l'autre.
 ## 3. Installer et démarrer OmniRoute
 
 1. Vérifiez dans **Paramètres › Démarrage et dépannage** si OmniRoute est installé.
-2. S'il manque, lancez l'installation avec l'option dédiée (voir le *Guide de démarrage rapide*), ou tapez dans PowerShell : `npm install -g omniroute`.
+2. S'il manque, installez Node.js, puis tapez dans PowerShell (Windows) ou un terminal (Linux) : `npm install -g omniroute`. En version portable, vous pouvez aussi le placer dans le dossier (voir § 3.2).
 3. Ouvrez **Paramètres › OmniRoute**. La carte **OmniRoute A** montre son port (20128 par défaut), sa disponibilité et ses comptes.
 4. Cliquez **▶ Démarrer**, puis **↻ Vérifier**. Rosacorde surveille ensuite l'instance et la relance seule en cas de panne (trois fois au plus par période de dix minutes).
 
@@ -42,7 +42,27 @@ Ce sont des tendances générales ; elles varient d'un modèle à l'autre.
 
 ### 3.1 Ajouter une deuxième instance
 
-Dans **Paramètres › OmniRoute › Ajouter une instance OmniRoute**, le port proposé continue la série déjà utilisée et reste modifiable. L'instance est déclarée tout de suite, mais son dossier de données n'est créé que quand vous cliquez **▶ Démarrer**. Chaque instance garde ses propres comptes et clés : rien n'est partagé. Le sélecteur **Instance**, au-dessus de la conversation, choisit celle que le chat utilise ; « Automatique » permet de basculer de l'une à l'autre.
+Dans **Paramètres › OmniRoute › Ajouter une instance OmniRoute**, le port proposé continue la série déjà utilisée et reste modifiable. L'instance est déclarée tout de suite, mais son dossier de données n'est créé que quand vous cliquez **▶ Démarrer**. Chaque instance garde ses propres comptes et clés : rien n'est partagé. Une version portable ouvre et surveille les mêmes instances, dans son propre dossier. Le sélecteur **Instance**, au-dessus de la conversation, choisit celle que le chat utilise ; « Automatique » permet de basculer de l'une à l'autre.
+
+### 3.2 Où sont les instances, et quand s'arrêtent-elles ?
+
+| | Version installée | Version portable |
+|---|---|---|
+| Données de l'instance A | `.omniroute`, dans votre dossier personnel | `Donnees-personnelles/omniroute/.omniroute` |
+| Données des autres instances | `.omniroute-<port>`, au même endroit | `Donnees-personnelles/omniroute/.omniroute-<port>` |
+| Programme OmniRoute | celui de l'ordinateur | celui du dossier `moteur` s'il existe, sinon celui de l'ordinateur |
+
+- **Sous Windows**, les instances lancées par Rosacorde s'arrêtent quand vous le fermez.
+- **Sous Linux**, elles continuent après la fermeture. Arrêtez-les dans **Paramètres › OmniRoute** avant de déplacer une version portable.
+- **Sous Linux**, Rosacorde cherche OmniRoute dans `/usr`, `/usr/local`, `~/.npm-global`, `~/.local`, nvm, fnm et Volta.
+
+**Placer OmniRoute dans une version portable.** Lancez `Ajouter-OmniRoute.bat` (Windows) ou `./ajouter-omniroute.sh` (Linux). Le script télécharge Node.js (empreinte vérifiée) et OmniRoute dans `moteur` : environ 3 Go, Internet nécessaire une fois. Rien n'est installé sur l'ordinateur. `moteur` est propre à chaque système : un dossier utilisé sous Windows et sous Linux a besoin des deux.
+
+> ℹ️ **À savoir.** Une version installée et sa copie portable, ouvertes en même temps sur le même ordinateur, utilisent les mêmes ports. La première ouverte fait tourner les instances ; la seconde s'y connecte.
+
+### 3.3 Emporter ses instances et leurs comptes
+
+**Paramètres › Historique et stockage › Copier mon environnement vers une version portable** copie chaque instance, ses connexions et la clé qui déchiffre sa base. Le résultat indique le nombre de clés et d'instances copiées, et signale toute instance à vérifier.
 
 ## 4. Brancher des modèles distants
 
@@ -63,10 +83,21 @@ Les limites valent pour l'ordinateur entier. Quand l'une est atteinte, Rosacorde
 ### 4.2 Les services avec clé
 
 1. Créez un compte chez le fournisseur et obtenez une clé d'API.
-2. Dans **Paramètres › Comptes et clés API**, ajoutez la clé. Elle est chiffrée par Windows et n'est plus jamais réaffichée.
+2. Dans **Paramètres › Comptes et clés API**, ajoutez la clé. Elle est chiffrée et n'est plus jamais réaffichée (voir § 4.3).
 3. Vous pouvez ajouter **plusieurs comptes** d'un même fournisseur : en cas de quota atteint, de limite de débit ou de clé refusée, Rosacorde passe au compte suivant et l'indique dans l'activité. Un second compte n'apporte que la capacité réelle de ce compte.
 
 ![Comptes et clés API](images/param-cles.png)
+
+### 4.3 Comment vos clés sont protégées
+
+| Où | Chiffrement | Conséquence |
+|---|---|---|
+| Windows, installée | par Windows (DPAPI), lié à votre session | illisible sur un autre ordinateur |
+| Linux, installée | par le trousseau du bureau (GNOME, KDE) | lié à votre session |
+| Linux sans trousseau | par une clé locale | lisible par votre seul compte |
+| Portable (Windows et Linux) | par une clé locale rangée dans `Donnees-personnelles` | **qui possède ce dossier peut utiliser vos clés** |
+
+![Les clés d'une version portable](images/param-cles-portable.png)
 
 ## 5. Brancher une IA locale
 
@@ -116,8 +147,9 @@ Dans **Paramètres › Ressources / OmniRoute**, chaque couple (instance, modèl
 | Fonction | Moteurs gratuits intégrés | Où va le contenu |
 |---|---|---|
 | Images | Stable Diffusion XL (OVHcloud), Pollinations, AI Horde | la description est envoyée à ces services ; pour modifier une image, l'image d'origine aussi |
-| Lecture à voix haute | Voix de Windows | sur votre ordinateur |
-| Transcription | Dictée de Windows ; Whisper (OVHcloud) | Windows : sur votre ordinateur ; OVHcloud : l'audio est envoyé |
+| Lecture à voix haute | voix de Windows ; sous Linux, eSpeak NG (paquet `espeak-ng`) | sur votre ordinateur |
+| Transcription | dictée de Windows (Windows seulement) ; Whisper (OVHcloud) | Windows : sur votre ordinateur ; OVHcloud : l'audio est envoyé |
+| Texte dans une image (OCR) | Windows ; sous Linux, Tesseract (paquets `tesseract-ocr` et `tesseract-ocr-fra`) | sur votre ordinateur |
 
 Les moteurs payants (par exemple pour les images) demandent une clé : ils sont indiqués « non configuré (clé requise) » dans **Paramètres › Image** et **Audio et voix**. Une demande comme « Génère une image d'un marché au coucher du soleil » est reconnue automatiquement (réglable dans **Paramètres › Général**), ou choisissez le mode « Image » à côté de **Envoyer**.
 

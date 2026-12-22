@@ -1,8 +1,13 @@
 # Installer Rosacorde
 
-Quatre versions prêtes à l'emploi : **[choisir la vôtre](Documentation/Distributions/README.md)** (Windows ou Linux, installée ou portable).
+**[Télécharger la version 0.2.0](https://github.com/piacentini-labs/rosacorde/releases/tag/v0.2.0)** · [quel fichier choisir ?](Documentation/Distributions/README.md) · [guide complet en PDF](Documentation/Manuels/pdf/Rosacorde-0.2.0-09-Installation-et-versions-portables.pdf)
 
-## Depuis les sources, sous Windows
+| Système | Installer | Portable |
+|---|---|---|
+| Windows 10 et 11 | [guide](Documentation/Distributions/windows-installation.md) | [guide](Documentation/Distributions/windows-portable.md) |
+| Linux x86_64 | [guide](Documentation/Distributions/linux-installation.md) | [guide](Documentation/Distributions/linux-portable.md) |
+
+## Depuis les sources, sous Windows (développeurs)
 
 **Il vous faut :** Windows 10 ou 11, [Node.js](https://nodejs.org) (version récente) et, pour les modèles distants, [OmniRoute](https://www.npmjs.com/package/omniroute).
 
@@ -10,7 +15,7 @@ Quatre versions prêtes à l'emploi : **[choisir la vôtre](Documentation/Distri
 2. Première fois : double-cliquez `Installer-ou-verifier.bat`. Il vérifie Node.js et OmniRoute et installe les composants du projet.
 3. Ensuite : double-cliquez `Demarrer-Rosacorde.bat`.
 
-## Depuis les sources, sous Linux
+## Depuis les sources, sous Linux (développeurs)
 
 Node.js 24 et OmniRoute, puis : `npm install` puis `npm start`.
 
