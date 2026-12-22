@@ -11,7 +11,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), crypto = r
 const racine = path.resolve(__dirname, '..'), ici = __dirname, win = process.platform === 'win32';
 const pkg = JSON.parse(fs.readFileSync(path.join(racine, 'package.json'), 'utf8')), V = pkg.version, EB = '26.15.3';
 const travail = path.resolve(process.env.ROSACORDE_TRAVAIL || path.join(os.tmpdir(), 'rosacorde-construction')), sortie = path.resolve(process.env.ROSACORDE_SORTIE || path.join(racine, 'distributions'));
-const dist = path.join(racine, 'node_modules', 'electron', 'dist'), exeE = path.join(dist, win ? 'electron.exe' : 'electron'), versionE = JSON.parse(fs.readFileSync(path.join(racine, 'node_modules', 'electron', 'package.json'), 'utf8')).version;
+const dist = path.join(racine, 'node_modules', 'electron', 'dist'), exeE = path.join(dist, win ? 'electron.exe' : 'electron'), versionE = JSON.parse(fs.readFileSync(path.join(racine, 'package-lock.json'), 'utf8')).packages['node_modules/electron'].version;
 const possibles = win ? ['portable', 'nsis', 'sans-exe'] : ['portable', 'deb', 'appimage', 'nsis'], voulus = process.argv.slice(2)[0] === 'sommes' ? [] : process.argv.slice(2).length ? process.argv.slice(2) : possibles.filter(x => win || x !== 'nsis');
 for (const v of voulus) if (!possibles.includes(v)) throw Error('Distribution « ' + v + ' » inconnue sur ce système. Possibles : ' + possibles.join(', '));
 if (!fs.existsSync(exeE)) throw Error('Electron absent : lancez d’abord « npm ci ».');
