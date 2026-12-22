@@ -14,7 +14,7 @@ const MAX_MATCHES = 60;
 const CMD_TIMEOUT_MS = 120000;
 const TEXT_EXT = /\.(js|jsx|ts|tsx|mjs|cjs|py|json|md|txt|html|css|scss|yaml|yml|toml|xml|bat|ps1|sh|vbs|ini|cfg)$/i;
 
-const SECRET_PATH = /(^|[\\/])\.env(\.|$)|\.(pem|key|p12|pfx|crt)$|(^|[\\/])id_(rsa|ed25519)|(^|[\\/])\.git([\\/]|$)|(^|[\\/])\.agent-backups([\\/]|$)/i;
+const SECRET_PATH = /(^|[\\/])\.env(\.|$)|\.(pem|key|p12|pfx|crt)$|(^|[\\/])id_(rsa|ed25519)|(^|[\\/])\.git([\\/]|$)|(^|[\\/])\.agent-backups([\\/]|$)|(^|[\\/])\.omniroute[^\\/]*([\\/]|$)|(^|[\\/])Donnees-personnelles[^\\/]*([\\/]|$)/i;
 const NO_WRITE = /(^|[\\/])node_modules([\\/]|$)/i;
 const LOCKED = /(^|[\\/])src[\\/]agent-tools\.js$|(^|[\\/])agent-tools\.js$/i;
 const CONFIRM_EDIT = /(^|[\\/])(main|preload)\.js$/i;

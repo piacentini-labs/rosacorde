@@ -1,6 +1,6 @@
 # Guide de dépannage
 
-*Version de Rosacorde concernée : 0.1.0 · Dernière mise à jour : 21/12/2026*
+*Version de Rosacorde concernée : 0.2.0 · Dernière mise à jour : 22/12/2026*
 
 Commencez toujours par **⚙ Paramètres › Démarrage et dépannage › Refaire le diagnostic** : chaque problème y est expliqué avec l'action à faire, et rien n'est modifié tant que vous ne cliquez pas sur une action.
 
@@ -8,22 +8,53 @@ Commencez toujours par **⚙ Paramètres › Démarrage et dépannage › Refair
 
 ## 1. Installation et lancement
 
+### 1.1 Windows
+
 | Symptôme | Cause probable | Solution |
 |---|---|---|
-| Windows 11 bloque le programme | le Contrôle intelligent des applications refuse les programmes non signés | **ne le désactivez pas** ; lancez par `Demarrer-Rosacorde.bat` ou `Installer-ou-verifier.bat` |
-| Avertissement « éditeur inconnu » (SmartScreen) | le programme n'est pas signé numériquement | vérifiez l'empreinte SHA-256 du téléchargement (voir [BUILD.md](../../../BUILD.md)) |
-| « Node.js introuvable » | Node.js n'est pas installé | installez-le depuis nodejs.org, puis relancez `Installer-ou-verifier.bat` |
-| « Electron absent (node_modules incomplet) » | l'installation des composants n'est pas terminée | relancez `Installer-ou-verifier.bat` sans option de vérification seule |
-| L'installation affiche des caractères étranges | encodage de la console | utilisez la version 0.1.0 ou plus récente, qui écrit en UTF-8 |
-| Rien ne se passe au double-clic | le dossier est dans un emplacement protégé | déplacez le dossier dans « Documents » |
+| Windows 11 bloque l'installateur sans proposer d'exception | le Contrôle intelligent des applications refuse les programmes non signés | **ne le désactivez pas** ; utilisez l'archive « sans exe » (`Installer.bat`) ou la version portable |
+| Avertissement « Windows a protégé votre ordinateur » (SmartScreen) | le programme n'est pas signé numériquement | vérifiez l'empreinte SHA-256 (voir *Confidentialité et sécurité*, § 9), puis **Informations complémentaires › Exécuter quand même** |
+| L'installateur refuse le dossier choisi | il contient une version portable ou d'autres fichiers | choisissez un dossier vide : rien n'est jamais écrasé |
+| La version portable signale un dossier non inscriptible | elle est dans `Program Files`, ou sur un support protégé en écriture | déplacez-la, par exemple dans « Documents » |
 
-Le script d'installation écrit un **journal** (`journal-installation.txt`, sans aucune clé) : joignez-le si vous demandez de l'aide.
+### 1.2 Linux
+
+| Symptôme | Cause probable | Solution |
+|---|---|---|
+| L'AppImage ne démarre pas, « FUSE » manque | FUSE n'est pas installé | ajoutez `--appimage-extract-and-run` à la commande |
+| « Permission non accordée » | le fichier n'est pas exécutable, ou le disque est monté avec `noexec` | `chmod +x` sur le fichier ; sinon, copiez le dossier sur un autre disque |
+| Une bibliothèque manque (Linux minimal, Ubuntu 24.04) | composants graphiques absents | `sudo apt install libgtk-3-0t64 libnss3 libasound2t64 libgbm1` |
+| Icônes en carrés vides | polices absentes | `sudo apt install fonts-noto-color-emoji fonts-noto-core` |
+| « Isolation de l'interface » en orange | ce Linux refuse le bac à sable aux programmes non installés | `sudo ./activer-bac-a-sable.sh`, ou installez le `.deb` |
+| 🎤 ne fonctionne pas | la dictée du système n'existe que sous Windows | utilisez ⏺, avec un moteur de transcription |
+
+![Le diagnostic d'une version portable sous Linux](images/param-demarrage-linux.png)
+
+### 1.3 Version portable
+
+| Symptôme | Solution |
+|---|---|
+| Mes réglages ont disparu après une mise à jour | déplacez `Donnees-personnelles`, `Projets` et `moteur` dans le dossier de la nouvelle version |
+| Rosacorde s'ouvre sans mes données | `portable.json` a été supprimé : remettez celui de l'archive d'origine |
+| « Les données de la version portable sont utilisées » | fermez la version portable et ses instances OmniRoute, puis recommencez |
+| Le dossier refuse d'être déplacé | des instances tournent encore : attendez quelques secondes (Windows) ou arrêtez-les dans **Paramètres › OmniRoute** (Linux) |
+| Une instance copiée demande de reconnecter ses comptes | sa clé de chiffrement n'a pas été retrouvée : reconnectez les fournisseurs de cette instance |
+
+### 1.4 Toutes les versions
+
+| Symptôme | Solution |
+|---|---|
+| Au premier lancement, la liste des Paramètres est incomplète | cliquez **Fermer**, puis ⚙ : toutes les rubriques apparaissent |
+| Démarrage depuis les sources : « Node.js introuvable » ou « Electron absent » | installez Node.js, puis relancez `Installer-ou-verifier.bat` (Windows) ou `npm ci` (Linux) |
+
+Pour un démarrage depuis les sources sous Windows, le script écrit un **journal** (`journal-installation.txt`, sans aucune clé) : joignez-le si vous demandez de l'aide.
 
 ## 2. OmniRoute et les modèles
 
 | Symptôme | Solution |
 |---|---|
-| « OmniRoute n'est pas installé pour cet utilisateur » | installez-le (voir *Démarrage rapide*) |
+| « OmniRoute n'est pas installé pour cet utilisateur » | installez Node.js puis `npm install -g omniroute`, ou ajoutez-le à la version portable (voir *Démarrage rapide*) |
+| Linux : OmniRoute est installé mais introuvable | il doit être dans `/usr`, `/usr/local`, `~/.npm-global`, `~/.local`, nvm, fnm ou Volta |
 | « 0 en marche sur 1 activée(s) » | **Paramètres › OmniRoute › ▶ Démarrer** puis **↻ Vérifier** |
 | Voyant rouge ou triangle rouge | **Paramètres › Santé du système › Démarrer OmniRoute** ; vérifiez qu'une clé existe |
 | « OmniRoute : clé manquante » | ajoutez la clé de l'instance (**Comptes et clés API**) |
@@ -64,8 +95,10 @@ L'**auto-test de résilience** (**Paramètres › OmniRoute**) arrête réelleme
 |---|---|
 | Image en carré alors que je voulais une bannière | les images d'OVHcloud sont carrées (1024 × 1024) : choisissez un autre moteur dans **Paramètres › Image** |
 | Un moteur d'image est « non configuré (clé requise) » | ajoutez la clé du service dans **Comptes et clés API** |
-| Pas de vidéo générée par IA | **non disponible dans la version 0.1.0** : seul le montage d'images avec narration existe |
-| Pas d'avatar parlant | **non disponible dans la version 0.1.0** |
+| Pas de vidéo générée par IA | **non disponible dans la version 0.2.0** : seul le montage d'images avec narration existe |
+| Pas d'avatar parlant | **non disponible dans la version 0.2.0** |
+| Linux : pas de lecture à voix haute hors ligne | `sudo apt install espeak-ng` |
+| Linux : le texte des images n'est pas lu | `sudo apt install tesseract-ocr tesseract-ocr-fra` |
 
 ## 6. Affichage
 
@@ -81,7 +114,7 @@ L'**auto-test de résilience** (**Paramètres › OmniRoute**) arrête réelleme
 
 ## 8. Obtenir de l'aide
 
-1. Notez la version (**Paramètres › À propos de Rosacorde**) et le message exact.
-2. Joignez `journal-installation.txt` pour un problème d'installation.
+1. Notez la version, le mode (installée ou portable) et le système (**Paramètres › À propos de Rosacorde**), ainsi que le message exact.
+2. Ne joignez **jamais** le dossier `Donnees-personnelles`.
 3. Ouvrez un ticket sur la page GitHub du projet (modèle « Anomalie »), **sans clé, sans discussion privée, sans chemin personnel**.
 4. Pour une faille de sécurité : voir [SECURITY.md](../../../SECURITY.md).

@@ -48,7 +48,7 @@
   const BUILTIN_THEMES = [
     { id: 'light', name: 'Clair', builtin: true, base: 'light', tokens: {} },
     { id: 'dark', name: 'Sombre', builtin: true, base: 'dark', tokens: {} },
-    { id: 'system', name: 'Automatique (selon Windows)', builtin: true, base: 'system', tokens: {} }
+    { id: 'system', name: 'Automatique (selon le système)', builtin: true, base: 'system', tokens: {} }
   ];
   const BUILTIN_THEME_IDS = BUILTIN_THEMES.map(t => t.id);
 

@@ -31,4 +31,4 @@ Un espace mémorise la disposition des zones, leurs tailles, les zones réduites
 
 ## Apparence
 
-Paramètres › Apparence (ou 🎨) : thème clair, sombre, automatique (selon Windows) ou personnel ; couleur de repère par module ; jusqu’à 6 images favorites (copiées, jamais téléchargées) ; arrière-plan à **calques** : chaque calque (image, couleur, dégradé) couvre les zones que vous cochez (1 haut gauche … 6 bas droite). Un voile de lisibilité et l’opacité des panneaux gardent le texte lisible. Réglez pour toute l’application ou seulement pour l’espace actif.
+Paramètres › Apparence (ou 🎨) : thème clair, sombre, automatique (selon le système) ou personnel ; couleur de repère par module ; jusqu’à 6 images favorites (copiées, jamais téléchargées) ; arrière-plan à **calques** : chaque calque (image, couleur, dégradé) couvre les zones que vous cochez (1 haut gauche … 6 bas droite). Un voile de lisibilité et l’opacité des panneaux gardent le texte lisible. Réglez pour toute l’application ou seulement pour l’espace actif.

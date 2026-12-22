@@ -54,15 +54,15 @@ function fnSrc(name) { const m = new RegExp('function ' + name + '\\(').exec(src
   ok(!L.some(i => /annulé/.test(i.text)), 'une annulation volontaire n’est jamais consignée comme une erreur');
 
   console.log('\n[FU4] Installation portable : garanties du script et de la construction');
-  const inst = fs.readFileSync(path.join(root, 'outils-installation', 'Installer-Rosacorde.ps1'));
+  const inst = fs.readFileSync(path.join(root, 'outils-construction', 'windows-sans-exe', 'Installer-Rosacorde.ps1'));
   const s = inst.toString('utf8'), code = s.split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
   ok(inst[0] === 0xef && !s.includes('\u2019'), 'UTF-8 avec BOM, sans apostrophe typographique');
   ok(!/APPDATA%?\\?rosacorde[^'"]*Remove|Remove-Item[^\n]*APPDATA/i.test(code) && /données \(%APPDATA%\\rosacorde\) sont CONSERVÉES/.test(s), 'ni l’installation ni la désinstallation ne touchent aux données de l’utilisateur');
   ok(/Programs\\Rosacorde/.test(code) && /-Cible|\$Cible/.test(code) && /SansRaccourcis/.test(code), 'installation pour l’utilisateur courant (sans droits administrateur), options d’essai -Cible / -SansRaccourcis');
   ok(/Rosacorde est ouvert/.test(s), 'refuse de mettre à jour une application ouverte');
-  const b = fs.readFileSync(path.join(root, 'construire-installateur.ps1'), 'utf8');
-  ok(/signAndEditExecutable=false/.test(b) && /Get-FileHash[\s\S]*-ne[\s\S]*electronExe/.test(b) && /Format = 'portable'/.test(b), 'construction portable par défaut : exécutable Electron NON modifié, vérifié par empreinte');
-  ok(/NON SIGNÉ/.test(b) && /bloqué/.test(b), 'limite du format NSIS documentée (non signé → bloqué par le contrôle des applications)');
+  const b = fs.readFileSync(path.join(root, 'outils-construction', 'construire.js'), 'utf8'), relais = fs.readFileSync(path.join(root, 'construire-installateur.ps1'), 'utf8'), doc = fs.readFileSync(path.join(root, 'BUILD.md'), 'utf8');
+  ok(/signAndEditExecutable: false/.test(b) && /sha\(exe\) !== sha\(ref\)/.test(b) && (b.match(/controle\(/g) || []).length >= 3 && /Format = 'portable'/.test(relais) && /construire\.js/.test(relais), 'construction portable par défaut : exécutable Electron NON modifié, vérifié par empreinte');
+  ok(/peut bloquer la cible `nsis`/.test(doc) && /ne sont pas signés/.test(doc) && /Ne le désactivez pas/.test(doc), 'limite du format NSIS documentée (non signé → bloqué par le contrôle des applications)');
   console.log('\nRésultat : ' + pass + ' réussis, ' + fail + ' échecs');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('  ✘ ECHEC: exception', e && e.stack || e); process.exit(1); });

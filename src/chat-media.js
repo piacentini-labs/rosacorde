@@ -209,7 +209,7 @@
     upd(it, { step: 'lecture du document…' });
     const r = await api.docExtract(it.path, {});
     if (!r || !r.ok) throw Error((r && r.error) || 'lecture impossible');
-    upd(it, { status: 'ready', text: r.text, pages: r.pages, totalChars: r.chars, truncated: !!r.truncated, warnings: r.warnings || [], embedded: r.images || 0, engine: r.ocr && r.ocr.pages && r.ocr.pages.length ? 'pages ' + r.ocr.pages.join(', ') + ' lues par OCR Windows' : '', summary: (r.pages ? r.pages + ' p. — ' : '') + r.chars.toLocaleString('fr-FR') + ' caractères lus' + (r.truncated ? ' (seuls les ' + r.text.length.toLocaleString('fr-FR') + ' premiers sont utilisables)' : '') + ((r.warnings || []).length ? ' ⚠' : '') });
+    upd(it, { status: 'ready', text: r.text, pages: r.pages, totalChars: r.chars, truncated: !!r.truncated, warnings: r.warnings || [], embedded: r.images || 0, engine: r.ocr && r.ocr.pages && r.ocr.pages.length ? 'pages ' + r.ocr.pages.join(', ') + ' lues par ' + ((window.SYS || {}).ocr || 'OCR Windows') : '', summary: (r.pages ? r.pages + ' p. — ' : '') + r.chars.toLocaleString('fr-FR') + ' caractères lus' + (r.truncated ? ' (seuls les ' + r.text.length.toLocaleString('fr-FR') + ' premiers sont utilisables)' : '') + ((r.warnings || []).length ? ' ⚠' : '') });
   }
   async function addEmbeddedImages(it) {
     it.imagesAdded = true; paintList();
@@ -349,7 +349,7 @@
   const micError = e => {
     const n = (e && e.name) || '';
     if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'aucun micro détecté (branchez un micro ou un casque, puis réessayez)';
-    if (n === 'NotAllowedError' || n === 'SecurityError') return 'accès au micro refusé (Paramètres de Windows › Confidentialité et sécurité › Microphone : autoriser les applications de bureau)';
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'accès au micro refusé (' + ((window.SYS || {}).linux ? 'réglages du bureau › Confidentialité › Microphone' : 'Paramètres de Windows › Confidentialité et sécurité › Microphone : autoriser les applications de bureau') + ')';
     if (n === 'NotReadableError' || n === 'AbortError') return 'micro occupé par une autre application ou en panne (fermez l’application qui l’utilise)';
     return errText(e);
   };
@@ -366,7 +366,7 @@
       stream.getTracks().forEach(t => t.stop()); rec = null; clearInterval(recTimer); recTimer = null;
       bRec.textContent = '⏺'; bRec.classList.remove('rec-on'); bRecX.hidden = true;
       if (recDiscard) return say('Enregistrement annulé : rien n’a été joint.');
-      const blob = new Blob(chunks, { type: 'audio/webm' }); if (blob.size < 500) return say('Enregistrement vide (aucun son capté : vérifiez le micro choisi dans Windows).');
+      const blob = new Blob(chunks, { type: 'audio/webm' }); if (blob.size < 500) return say('Enregistrement vide (aucun son capté : vérifiez le micro choisi dans les réglages du système).');
       addItem({ kind: 'audio', name: 'enregistrement-' + new Date().toLocaleTimeString('fr-FR').replace(/:/g, 'h') + '.webm', size: blob.size, bytes: new Uint8Array(await blob.arrayBuffer()) });
     };
     rec.onerror = ev => { say('Enregistrement interrompu : ' + micError(ev && ev.error)); try { rec && rec.state !== 'inactive' && rec.stop(); } catch {} };
@@ -472,7 +472,7 @@
     const tried = (lr && lr.tried) || [], attempts = (lr && lr.attempts) || [];
     const refused = tried.some(t => t.kind === 'no_vision') || attempts.some(a => a.kind === 'no_vision' || /vision/.test(a.reason || '')) || /no_vision|vision|image/i.test(errText(err));
     if (!refused) return null;
-    tick(bubble, '🔤 Aucun modèle disponible n’a accepté l’image : lecture de son texte par reconnaissance optique (OCR Windows)…');
+    tick(bubble, '🔤 Aucun modèle disponible n’a accepté l’image : lecture de son texte par reconnaissance optique (' + ((window.SYS || {}).ocr || 'OCR Windows') + ')…');
     const parts = [];
     for (const im of prep.images) {
       let t = ''; try { t = String(await api.ocrImage(im.dataUrl) || '').trim(); } catch (e) { t = ''; parts.push('[Image « ' + im.name + ' » : OCR impossible — ' + errText(e) + ']'); continue; }
@@ -645,7 +645,7 @@
       }
     }
     if (el.classList.contains('assistant') && !card && !el.querySelector('.tts-btn')) {
-      const add1 = () => { if (el.querySelector('.tts-btn')) return; const bar = el.querySelector(':scope > .mtools'); if (!bar) return; const t = mk('button', 'mtool tts-btn', '🔊 Écouter'); t.type = 'button'; t.title = 'Lire cette réponse à voix haute (voix de Windows hors ligne, ou moteur de voix configuré)'; t.setAttribute('aria-label', 'Lire cette réponse à voix haute'); t.onclick = () => speak(t, el); bar.appendChild(t); };
+      const add1 = () => { if (el.querySelector('.tts-btn')) return; const bar = el.querySelector(':scope > .mtools'); if (!bar) return; const t = mk('button', 'mtool tts-btn', '🔊 Écouter'); t.type = 'button'; t.title = 'Lire cette réponse à voix haute (voix du système hors ligne, ou moteur de voix configuré)'; t.setAttribute('aria-label', 'Lire cette réponse à voix haute'); t.onclick = () => speak(t, el); bar.appendChild(t); };
       add1(); if (!el.querySelector('.tts-btn')) setTimeout(add1, 0);
     }
   }
@@ -680,7 +680,7 @@
         let cfg = '—';
         if (p.id === 'brave') {
           const k = mk('input'); k.type = 'password'; k.placeholder = p.configured ? 'clé enregistrée (chiffrée) — saisir pour remplacer' : 'clé API Brave Search (gratuite à créer)'; k.autocomplete = 'off'; k.style.minWidth = '220px';
-          const b = ui.btnEl('Enregistrer', async () => { const v = k.value.trim(); if (!v) return; try { await api.webSearchKey(v); k.value = ''; ui.notify('Clé Brave enregistrée (chiffrée par Windows).'); } catch (e) { ui.notify('Clé refusée : ' + errText(e)); } ui.rerender(); });
+          const b = ui.btnEl('Enregistrer', async () => { const v = k.value.trim(); if (!v) return; try { await api.webSearchKey(v); k.value = ''; ui.notify('Clé Brave enregistrée (chiffrée ' + ((window.SYS || {}).cles || 'par Windows') + ').'); } catch (e) { ui.notify('Clé refusée : ' + errText(e)); } ui.rerender(); });
           cfg = mk('span'); cfg.append(k, b); if (p.configured) cfg.appendChild(ui.twoStep('Retirer la clé', async () => { await api.webSearchKey(null); ui.rerender(); }));
         } else if (p.id === 'searxng') {
           const u = mk('input'); u.type = 'url'; u.placeholder = 'https://votre-instance-searxng.example'; u.value = s.searxngUrl || ''; u.style.minWidth = '240px';
@@ -716,14 +716,15 @@
       ui.h3(box, 'Pièces jointes, OCR, voix et dictée');
       ui.note(box, 'Dans la zone de saisie : 📎 (ou glisser-déposer, ou Ctrl+V d’une capture) joint des images (envoyées au modèle), des PDF et documents bureautiques (texte lu), de l’audio (transcrit) et de la vidéo (images clés + transcription). ⏺ enregistre un message au micro. Sous chaque réponse : 🔊 Écouter. Les contenus joints restent en mémoire pendant la session ; seuls leurs noms sont enregistrés avec la discussion.');
       if (!api.winMediaCaps) return;
-      const sec = ui.current(); let c; try { c = await api.winMediaCaps(true); } catch (e) { ui.note(box, 'Composants Windows : ' + errText(e)); return; } if (ui.current() !== sec) return;
-      box.appendChild(ui.table(['Composant de Windows (gratuit, hors ligne)', 'État'], [
+      const sec = ui.current(); let c; try { c = await api.winMediaCaps(true); } catch (e) { ui.note(box, 'Composants du système : ' + errText(e)); return; } if (ui.current() !== sec) return;
+      box.appendChild(ui.table(['Composant ' + ((window.SYS || {}).linux ? 'du système' : 'de Windows') + ' (gratuit, hors ligne)', 'État'], [
         ['Reconnaissance de texte (OCR) — images et PDF scannés', c.ocr.length ? ui.badge('✔ ' + c.ocr.join(', '), 0) : ui.badge('aucune langue OCR', 3)],
         ['Voix (lecture à voix haute)', c.voices.length ? ui.badge('✔ ' + c.voices.map(v => v.name + ' (' + v.culture + ')').join(', '), 0) : ui.badge('aucune voix', 3)],
         ['Dictée (transcription de l’audio joint)', c.recognizers.length ? ui.badge('✔ ' + c.recognizers.join(', '), 0) : ui.badge('aucun reconnaisseur', 3)]
       ]));
       if (c.error) ui.note(box, 'Détail : ' + c.error);
-      ui.note(box, 'Pour ajouter une langue, une voix ou la dictée : Paramètres de Windows › Heure et langue › Langue et région (module « Reconnaissance vocale » et « Synthèse vocale »). Transcription plus précise : moteur Whisper (clé OpenAI) dans Paramètres › Audio et voix.');
+      if ((window.SYS || {}).linux) ui.note(box, 'Pour ajouter la reconnaissance optique et la voix hors ligne (Debian, Ubuntu) : sudo apt install tesseract-ocr tesseract-ocr-fra espeak-ng, puis rouvrez cette page. Transcription : moteur Whisper (Paramètres › Audio et voix).');
+      else ui.note(box, 'Pour ajouter une langue, une voix ou la dictée : Paramètres de Windows › Heure et langue › Langue et région (module « Reconnaissance vocale » et « Synthèse vocale »). Transcription plus précise : moteur Whisper (clé OpenAI) dans Paramètres › Audio et voix.');
       // Lecture à voix haute (🔊 Écouter) : voix, débit, volume.
       ui.h3(box, 'Lecture à voix haute (🔊 Écouter)');
       const P = ttsPrefs();
@@ -737,7 +738,7 @@
       const g2 = mk('div', 'ws-grid');
       const fld = (label, ...els) => { const l = mk('label', 'ws-field'); l.append(mk('span', 'ws-flabel', label), ...els); return l; };
       g2.append(fld('Voix', vs), fld('Débit (-5 à +5)', rr, rv), fld('Volume', vol, vv)); box.appendChild(g2);
-      if (!c.voices.length) ui.note(box, 'Aucune voix Windows installée : la lecture utilisera un autre moteur de voix s’il est configuré (Paramètres › Audio et voix).');
+      if (!c.voices.length) ui.note(box, 'Aucune voix du système installée : la lecture utilisera un autre moteur de voix s’il est configuré (Paramètres › Audio et voix).');
       const t = mk('input'); t.type = 'text'; t.value = 'Bonjour, ceci est la voix de lecture de Rosacorde.'; t.style.minWidth = '320px';
       const r = mk('div', 'cc-row ws-row'); r.append(t, ui.btnEl('🔊 Essayer la voix', async e => {
         e.target.disabled = true;

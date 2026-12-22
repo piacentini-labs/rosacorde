@@ -25,13 +25,16 @@ function explain(msg) {
 // Entrées (toutes facultatives, injectées pour les tests) :
 //   launcher : résultat de platform/win32.omniLauncher() ; omniVersion ; instances : liste de omniroute-instances.list() ;
 //   keys : pool.listPublic() ; dataDir (userData) ; projectsBase ; configHealth : config-store list() ; electron (version) ; fsImpl
-function diagnose({ launcher = null, omniVersion = '', instances = [], keys = { providers: [], keys: [], ephemeralKeys: [] }, dataDir = '', projectsBase = '', configHealth = [], electron = '', fsImpl = fs } = {}) {
+function diagnose({ launcher = null, omniVersion = '', instances = [], keys = { providers: [], keys: [], ephemeralKeys: [] }, dataDir = '', projectsBase = '', configHealth = [], electron = '', fsImpl = fs, env = {}, racine = '' } = {}) {
+  const linux = env.plateforme === 'linux', portable = env.mode === 'portable';
+  const installer = a => (linux ? a.replace(/double-cliquez « Installer-ou-verifier\.bat »[^,]*, ou tapez/, 'tapez dans un terminal') : portable ? a.replace(/double-cliquez « Installer-ou-verifier\.bat »[^,]*, ou tapez/, 'tapez') : a) + (portable ? ' Ou, pour le garder dans ce dossier : « ' + (linux ? 'ajouter-omniroute.sh' : 'Ajouter-OmniRoute.bat') + ' ».' : '');
   const out = [];
   const add = (id, label, state, detail, extra = {}) => out.push({ id, label, state, detail, ...extra });
-  add('electron', 'Application', 'ok', 'Rosacorde fonctionne' + (electron ? ' (Electron ' + electron + ')' : '') + '.');
+  add('electron', 'Application', 'ok', 'Rosacorde fonctionne' + (electron ? ' (Electron ' + electron + ')' : '') + (env.mode ? (portable ? ' en version portable, dans ' + racine : ' en version installée') : '') + '.');
+  if (env.sansBacASable) add('sandbox', 'Isolation de l’interface', 'warn', 'Ce Linux n’autorise pas le bac à sable de Chromium pour un programme non installé : Rosacorde fonctionne sans cette protection supplémentaire.', { action: { kind: 'info', label: 'Pour l’activer : lancez une fois « sudo ./activer-bac-a-sable.sh » dans le dossier de Rosacorde, ou utilisez le paquet .deb.' } });
   // OmniRoute et Node.js (lanceur)
   if (launcher && launcher.available) add('omniroute', 'OmniRoute', 'ok', 'Installé' + (omniVersion ? ' (version ' + omniVersion + ')' : '') + ' ; lancement possible par l’application.');
-  else { const x = explain(launcher && launcher.reason ? launcher.reason : 'OmniRoute introuvable'); add('omniroute', 'OmniRoute', 'error', x.cause, { cause: x.raw, action: { kind: 'install', label: x.action } }); }
+  else { const x = explain(launcher && launcher.reason ? launcher.reason : 'OmniRoute introuvable'); add('omniroute', 'OmniRoute', 'error', x.cause, { cause: x.raw, action: { kind: 'install', label: installer(x.action) } }); }
   // Instances : déclarées, activées, en marche, clés
   const inst = Array.isArray(instances) ? instances : [];
   const enabled = inst.filter(i => i.enabled);
@@ -56,7 +59,7 @@ function diagnose({ launcher = null, omniVersion = '', instances = [], keys = { 
   const ephOf = id => (keys.ephemeralKeys || []).filter(k => k.providerId === id && k.enabled !== false && k.noLogVerifiedAt).length;
   const enabledProvs = provs.filter(p => p.enabled !== false);
   const noKey = enabledProvs.filter(p => !keyOf(p.id));
-  if (enabledProvs.length) add('keys', 'Clés d’accès', noKey.length ? (noKey.length === enabledProvs.length ? 'error' : 'warn') : 'ok', noKey.length ? 'Sans clé active : ' + noKey.map(p => p.label || p.id).join(', ') + '.' : 'Chaque instance activée a une clé (chiffrée par Windows).', noKey.length ? { action: { kind: 'settings', section: 'omni', label: 'Ajouter la clé de l’instance (Paramètres › OmniRoute)' } } : {});
+  if (enabledProvs.length) add('keys', 'Clés d’accès', noKey.length ? (noKey.length === enabledProvs.length ? 'error' : 'warn') : 'ok', noKey.length ? 'Sans clé active : ' + noKey.map(p => p.label || p.id).join(', ') + '.' : 'Chaque instance activée a une clé (chiffrée ' + (portable || env.chiffrement === 'fichier' ? 'avec une clé locale' : linux ? 'par le trousseau' : 'par Windows') + ').', noKey.length ? { action: { kind: 'settings', section: 'omni', label: 'Ajouter la clé de l’instance (Paramètres › OmniRoute)' } } : {});
   const withKey = enabledProvs.filter(p => keyOf(p.id)), noEph = withKey.filter(p => !ephOf(p.id));
   if (withKey.length) add('ephemeral', 'Discussions éphémères', noEph.length ? 'warn' : 'ok', noEph.length ? 'Clé éphémère (sans journal) non vérifiée pour : ' + noEph.map(p => p.label || p.id).join(', ') + ' — ces instances sont ignorées par les discussions éphémères.' : 'Clé éphémère vérifiée pour chaque instance (aucun journal de contenu).', noEph.length ? { action: { kind: 'ephemeral', label: 'Créer / vérifier les clés éphémères' } } : {});
   // Dossier de données inscriptible

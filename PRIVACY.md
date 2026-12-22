@@ -1,6 +1,6 @@
 # Politique de confidentialité de Rosacorde
 
-Dernière mise à jour : 21/12/2026 · Version du logiciel : 0.1.0 · Éditeur : Jessy Piacentini (Piacentini Labs) · Contact : jessypiacentini1984@gmail.com
+Dernière mise à jour : 22/12/2026 · Version du logiciel : 0.2.0 · Éditeur : Jessy Piacentini (Piacentini Labs) · Contact : jessypiacentini1984@gmail.com
 
 ## En bref
 - Rosacorde **ne contient aucune télémétrie** : pas de compteur d'usage, pas de rapport d'erreur automatique, pas de mise à jour automatique, pas de compte obligatoire.
@@ -9,13 +9,13 @@ Dernière mise à jour : 21/12/2026 · Version du logiciel : 0.1.0 · Éditeur :
 - Du contenu ne quitte votre ordinateur que dans les cas listés ci-dessous, et toujours à destination de services que vous configurez ou activez.
 
 ## Ce qui est enregistré sur votre ordinateur
-Dans le dossier de données de l'application (`%APPDATA%\rosacorde`) : discussions, projets, bibliothèque (références vers vos fichiers, pas de copie), mémoire de projet, réglages, médias générés. Les clés d'accès sont chiffrées par Windows (DPAPI) et liées à votre session. Une **discussion éphémère** n'est jamais enregistrée. Désinstaller le logiciel ne supprime pas ce dossier : il est à vous.
+Dans le dossier de données de l'application (`%APPDATA%\rosacorde` sous Windows, `~/.config/rosacorde` sous Linux, `Donnees-personnelles` dans une version portable) : discussions, projets, bibliothèque (références vers vos fichiers, pas de copie), mémoire de projet, réglages, médias générés. Les clés d'accès sont chiffrées : par Windows (DPAPI, liées à votre session) ; sous Linux par le trousseau du bureau, ou à défaut par une clé locale lisible par votre seul compte. **Version portable :** la clé de déchiffrement est dans le même dossier, donc la personne qui possède `Donnees-personnelles` peut utiliser vos clés. Ne partagez jamais ce dossier. Une **discussion éphémère** n'est jamais enregistrée. Désinstaller le logiciel ne supprime pas ce dossier : il est à vous.
 
 ## Ce qui peut quitter votre ordinateur
 | Fonction | Où va le contenu | Qui décide |
 |---|---|---|
 | Discussions, agent, Modes IA (texte, documents et images joints) | vers les fournisseurs d'IA que vous avez configurés, via OmniRoute (programme séparé, installé sur votre ordinateur) | vous |
-| **Recherche Internet** | la requête part vers DuckDuckGo, Brave ou Wikipedia (selon les fournisseurs cochés) ; les pages retenues sont lues directement sur leurs sites, qui voient votre adresse IP | **activée par défaut dans la version 0.1.0** ; se désactive dans Paramètres › Recherche Internet ; jamais lancée dans une discussion éphémère |
+| **Recherche Internet** | la requête part vers DuckDuckGo, Brave ou Wikipedia (selon les fournisseurs cochés) ; les pages retenues sont lues directement sur leurs sites, qui voient votre adresse IP | **activée par défaut** ; se désactive dans Paramètres › Recherche Internet ; jamais lancée dans une discussion éphémère |
 | Images, voix, transcription par un moteur extérieur | la description (ou l'image à modifier, ou l'audio) est envoyée au moteur choisi (par exemple AI Horde, OVHcloud) | vous, au moment où vous utilisez la fonction |
 | Installation | `npm` télécharge Electron ; OmniRoute n'est installé que si vous le demandez | vous |
 

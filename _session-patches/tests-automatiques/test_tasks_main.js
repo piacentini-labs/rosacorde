@@ -1,6 +1,6 @@
 const fs = require('fs'), path = require('path'), os = require('os'), Module = require('module');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(c ? '  ✔' : '  ✘ ECHEC:', m); };
-const D = fs.mkdtempSync(path.join(os.tmpdir(), 'tasks-')); process.env.AGENT_TASKS_DIR_TEST = D;
+const D = fs.mkdtempSync(path.join(os.tmpdir(), 'tasks-')); process.env.OMNI_SERVICE_DISABLE = '1'; process.env.AGENT_TASKS_DIR_TEST = D;
 const h = {};
 const el = { app: { requestSingleInstanceLock: () => true, whenReady: () => ({ then(f) { setImmediate(f); } }), on() {}, quit() {}, getPath: () => D, relaunch() {}, exit() {} }, BrowserWindow: function () { return { webContents: { on() {}, focus() {} }, loadFile() {}, on() {} }; }, ipcMain: { handle: (n, f) => { h[n] = f; } }, shell: {}, Menu: { buildFromTemplate: () => ({ popup() {} }) }, dialog: {} };
 const o = Module._load; Module._load = function (r, ...a) { return r === 'electron' ? el : o.call(this, r, ...a); };

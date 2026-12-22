@@ -39,7 +39,7 @@
       r.appendChild(t); list.appendChild(r);
     }
     box.appendChild(list);
-    ui.note(box, 'Diagnostic fait le ' + new Date(d.at).toLocaleString('fr-BE') + '. Installation ou réparation de l’application : fermez-la puis double-cliquez « Installer-ou-verifier.bat » dans son dossier.');
+    ui.note(box, 'Diagnostic fait le ' + new Date(d.at).toLocaleString('fr-BE') + '. Installation ou réparation de l’application : ' + ((window.SYS || {}).portable ? 'remplacez le programme en gardant le dossier « Donnees-personnelles » (voir LISEZ-MOI).' : 'fermez-la puis réinstallez-la ; vos données sont conservées.'));
   }, { group: 'state', after: 'health' });
   // Au lancement : UN avertissement si un vrai problème empêche de travailler (jamais pour un simple démarrage en cours).
   setTimeout(async () => { const d = await diagnose(); if (!d) return; const errs = d.checks.filter(c => c.state === 'error'); if (errs.length) say('Démarrage : ' + errs.length + ' problème(s) à corriger — ' + errs.map(c => c.label).join(', ') + '. Paramètres › Démarrage et dépannage.'); }, 9000);

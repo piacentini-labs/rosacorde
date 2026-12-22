@@ -17,3 +17,7 @@ _session-patches/tests-automatiques/cpuprof_tmp/
 *.bundle
 Thumbs.db
 .vscode/
+Donnees-personnelles*/
+cle-locale.key
+reglages-interface.json
+/distributions/

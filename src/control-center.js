@@ -185,6 +185,26 @@
   const btnEl = (t, fn, cls) => { const b = el('button', cls || null, t); b.onclick = fn; return b; };
   const twoStep = (t, fn) => { const b = el('button', 'cc-del', t); let armed = false; b.onclick = async () => { if (!armed) { armed = true; b.textContent = 'Confirmer ?'; setTimeout(() => { armed = false; b.textContent = t; }, 3000); return; } await fn(); }; return b; };
   const act = async (fn, okMsg) => { try { await fn(); if (okMsg) notify(okMsg); } catch (e) { notify('Erreur : ' + cleanErr(e)); } await refresh(); if (typeof refreshPoolKeys === 'function') await refreshPoolKeys(); render(cur); };
+  // Mode installé / portable : où sont les données, dossier de départ des projets, copie de l'environnement vers une version portable.
+  function sectionMode(box, info) {
+    const portable = info.mode === 'portable';
+    h3(box, 'Version ' + (portable ? 'portable' : 'installée'));
+    note(box, portable ? 'Tout est rangé dans ' + info.racine + ' : vous pouvez déplacer ou copier ce dossier (application fermée). Vos clés sont dans « Donnees-personnelles » : ne partagez jamais ce dossier.'
+      : 'Le programme et vos données sont séparés : désinstaller ou mettre à jour Rosacorde ne touche pas à vos données.');
+    const l = el('div', 'cc-note', 'Dossier de départ des projets : ' + info.projets), dit = r => { if (r) { l.textContent = 'Dossier de départ des projets : ' + r.dir + ' (au prochain démarrage de Rosacorde)'; } };
+    box.append(l, btnEl('Changer ce dossier…', () => api.dossierProjetsChoisir(false).then(dit).catch(e => notify(cleanErr(e)))), btnEl('Dossier par défaut', () => api.dossierProjetsChoisir(true).then(dit).catch(e => notify(cleanErr(e)))));
+    h3(box, 'Copier mon environnement vers une version portable');
+    note(box, 'Copie vos comptes et clés, vos instances OmniRoute avec leurs connexions, le routage, l’apparence et les réglages. Les discussions, projets et médias ne sont pas copiés. Fermez d’abord la version portable de destination.');
+    const b = btnEl('Choisir le dossier portable…', async () => {
+      if (!(await askConfirm('Copier vos clés API dans une version portable ?\nElles y seront chiffrées, mais la clé de déchiffrement est dans le même dossier : quiconque obtient ce dossier peut les utiliser.', 'Copier mon environnement'))) return;
+      b.disabled = true;
+      try {
+        const r = await api.portableExporter({ ...localStorage });
+        if (r) { const ko = r.instances.filter(i => i.erreur); note(box, '✔ Copié dans ' + r.racine + ' : ' + r.cles + ' clé(s), ' + r.instances.length + ' instance(s) OmniRoute, ' + r.reglages + ' réglage(s) de l’interface.' + (r.clesIllisibles ? ' ' + r.clesIllisibles + ' clé(s) illisible(s) non copiée(s).' : '') + (ko.length ? ' À vérifier : ' + ko.map(i => i.nom + ' (' + i.erreur + ')').join(', ') + '.' : '') + (r.misDeCote ? ' Les données déjà présentes ont été mises de côté : ' + r.misDeCote + '.' : '')); }
+      } catch (e) { notify(cleanErr(e)); } finally { b.disabled = false; }
+    });
+    box.appendChild(b);
+  }
   function table(heads, rows) {
     const t = el('table', 'cc-table'); const tr = el('tr'); heads.forEach(h => tr.appendChild(el('th', null, h))); t.appendChild(tr);
     rows.forEach(r => { const row = el('tr'); r.forEach(c => { const td = el('td'); if (c instanceof Node) td.appendChild(c); else td.textContent = c == null ? '' : String(c); row.appendChild(td); }); t.appendChild(row); });
@@ -545,7 +565,7 @@
 
     keys(box) {
       h3(box, 'Comptes et clés API');
-      note(box, 'Les clés sont chiffrées par Windows (DPAPI, liées à votre session) et ne sont jamais réaffichées. Plusieurs comptes d’un même fournisseur : en cas de quota atteint, de limite de débit ou de clé refusée, l’application passe automatiquement au compte suivant et l’indique dans l’activité. Les limites propres à chaque fournisseur restent applicables : un second compte n’apporte que la capacité réelle de ce compte.');
+      note(box, 'Les clés sont ' + ((window.SYS || {}).clesDetail || 'chiffrées par Windows (DPAPI, liées à votre session)') + '. Elles ne sont jamais réaffichées. Plusieurs comptes d’un même fournisseur : en cas de quota atteint, de limite de débit ou de clé refusée, l’application passe automatiquement au compte suivant et l’indique dans l’activité. Les limites propres à chaque fournisseur restent applicables : un second compte n’apporte que la capacité réelle de ce compte.');
       if (!api.keysList) { note(box, 'Fonction indisponible dans cette version (redémarrez l’application).'); return; }
       if ($('key') && $('key').value.trim()) {
         const w = el('div', 'cc-warn'); w.append(el('span', null, '⚠️ Une clé est encore saisie en clair dans « Connexion OmniRoute ». '));
@@ -687,7 +707,7 @@
         }
       }
       h4(box, 'Ajouter une instance OmniRoute');
-      note(box, 'Le port proposé continue la série déjà utilisée, mais reste modifiable. L’ajout déclare l’instance ; son dossier de données (~/.omniroute-<port>) n’est créé que lorsque vous cliquez « ▶ Démarrer » sur sa carte.');
+      note(box, 'Le port proposé continue la série déjà utilisée, mais reste modifiable. L’ajout déclare l’instance ; son dossier de données (' + ((window.SYS || {}).portable ? 'dans Donnees-personnelles/omniroute' : '~/.omniroute-<port>') + ') n’est créé que lorsque vous cliquez « ▶ Démarrer » sur sa carte.');
       {
         const nf = el('div', 'cc-form');
         const portI = input('Port (ex. 20130)', 'number');
@@ -823,7 +843,7 @@
 
     perms(box) {
       h3(box, 'Fichiers et permissions');
-      note(box, 'Racine de travail active : ' + ((typeof active !== 'undefined' && active && active.active) || 'aucune') + '. L’agent y travaille directement. Pour un dossier hors racine, une fenêtre propose : « Autoriser cette opération », « Autoriser tout pour cette tâche » ou « Refuser ». Zones jamais autorisables : racines de disque, dossier utilisateur entier, Windows, Program Files, données d’applications (AppData), données OmniRoute, version stable du projet. Les commandes restent toujours limitées à la racine.');
+      note(box, 'Racine de travail active : ' + ((typeof active !== 'undefined' && active && active.active) || 'aucune') + '. L’agent y travaille directement. Pour un dossier hors racine, une fenêtre propose : « Autoriser cette opération », « Autoriser tout pour cette tâche » ou « Refuser ». Zones jamais autorisables : racines de disque, dossier utilisateur entier, dossiers du système et des programmes, données d’applications, données OmniRoute, version stable du projet. Les commandes restent toujours limitées à la racine.');
       const g = CC.perms || [];
       if (!g.length) { note(box, 'Aucun dossier hors racine autorisé actuellement.'); return; }
       box.appendChild(table(['Dossier', 'Portée', 'Tâche', 'Depuis', ''], g.map(x => [x.dir, x.scope === 'task' ? 'toute la tâche' : 'une opération', x.taskId || '—', fmtTime(x.at), twoStep('Révoquer', () => act(() => api.permRevoke(x.dir), 'Autorisation révoquée.'))])));
@@ -852,6 +872,7 @@
       try { info = await api.storageInfo(); reps = await api.reportsList(); } catch (e) { note(box, 'Erreur : ' + cleanErr(e)); return; }
       if (cur !== 'storage') return;
       const open = p => btnEl('Ouvrir', () => api.storageOpen(p).catch(e => notify(cleanErr(e))));
+      if (info.mode && api.portableExporter) sectionMode(box, info);
       box.appendChild(table(['Élément', 'Emplacement', ''], [['Données de l’application', info.userData, open(info.userData)], ['Tâches (checkpoints)', info.tasks, open(info.tasks)], ['Rapports', info.reports, open(info.reports)]].concat(info.media ? [['Médias générés (image, voix…)', info.media, open(info.media)]] : []).concat([['Comptes et clés (chiffrées)', info.keys, el('span')]])));
       h3(box, 'Rapports récents');
 

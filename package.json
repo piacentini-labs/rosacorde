@@ -1,8 +1,8 @@
 {
   "name": "rosacorde",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Rosacorde : toutes vos intelligences, un seul atelier. Application Windows gratuite et open source.",
+  "description": "Rosacorde : toutes vos intelligences, un seul atelier. Application gratuite et open source pour Windows et Linux.",
   "license": "GPL-3.0-only",
   "author": "Jessy Piacentini (Piacentini Labs)",
   "homepage": "https://jessy-piacentini.com/rosacorde",
@@ -16,7 +16,9 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "electron ."
+    "dev": "electron .",
+    "test": "node _session-patches/tests-automatiques/run_parallel.js",
+    "construire": "node outils-construction/construire.js"
   },
   "dependencies": {
     "electron": "^38.2.0"

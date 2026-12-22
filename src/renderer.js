@@ -2546,6 +2546,7 @@ $('mic').addEventListener('click', async () => {
   try {
     const r = await api.voiceDictation();
     if (r && r.ok) notify('Dictée Windows activée : parlez, le texte s’écrit dans la zone de saisie. Vous pouvez le corriger avant d’envoyer.');
+    else if (r && r.unsupported) notify('La dictée du système n’existe que sous Windows. Utilisez ⏺ (message audio) : l’enregistrement est transcrit par le moteur choisi dans Paramètres › Audio et voix.');
     else notify('Dictée automatique indisponible' + (r && r.error ? ' (' + r.error + ')' : '') + '. Cliquez dans la zone de saisie puis appuyez sur Windows+H.');
   } catch (e) {
     notify('Dictée automatique indisponible. Cliquez dans la zone de saisie puis appuyez sur Windows+H.');
@@ -2683,7 +2684,7 @@ async function navTo(rel) {
       d.onclick = () => {
         if (x.type === 'dir') return navTo(x.rel);
         if (!inRoot) return notify('Ce fichier est hors de la racine de travail : il n’est pas lisible par l’application.');
-        const inside = relNorm(x.rel).slice(relNorm(active.rel).length + 1);
+        const inside = relNorm(x.rel).slice(relNorm(active.rel).length + 1).replace(/\\/g, /^\/|\//.test(x.rel) ? '/' : '\\');
         preview(inside);
       };
       box.appendChild(d);
@@ -2700,7 +2701,7 @@ function navParent() {
   // Jeton de chemin fourni par le processus principal (relatif à Projets, absolu ailleurs, « ::pc » au sommet d'un disque) ; à défaut : calcul historique.
   if (navInfo.parent !== undefined) { if (navInfo.parent !== null) navTo(navInfo.parent); return; }
   const parts = relNorm(navRel).split('\\');
-  navTo(parts.length > 1 ? parts.slice(0, -1).join('\\') : '.');
+  navTo(parts.length > 1 ? parts.slice(0, -1).join(String(navRel).includes('/') ? '/' : '\\') : '.');
 }
 // Sélecteur de dossier natif : n'importe quel dossier de l'ordinateur s'ouvre dans la navigation (la racine ne change que par « Travailler ici »).
 async function navBrowse() {

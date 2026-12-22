@@ -477,7 +477,7 @@ async function extractDocument(file, { maxChars = 200000, ocr = null, maxOcrPage
             }
             if (pageText.trim()) { pagesText[pnum - 1] = '[Page ' + pnum + ' — texte reconnu par OCR]\n' + pageText.trim(); done.push(pnum); }
           }
-          res.ocr = { pages: done, failed, engine: 'Windows OCR (hors ligne)' };
+          res.ocr = { pages: done, failed, engine: process.platform === 'linux' ? 'Tesseract (hors ligne)' : 'Windows OCR (hors ligne)' };
           const notDone = scanned.filter(p => !done.includes(p));
           if (notDone.length) res.warnings.push(notDone.length + ' page(s) scannée(s) non reconnue(s)' + (bitonal ? ' (images noir et blanc CCITT/JBIG2 non décodables sans moteur dédié)' : '') + (scanned.length > maxOcrPages ? ' (limite de ' + maxOcrPages + ' pages par document)' : '') + ' : pages ' + notDone.slice(0, 20).join(', ') + (notDone.length > 20 ? '…' : '') + '.');
         }

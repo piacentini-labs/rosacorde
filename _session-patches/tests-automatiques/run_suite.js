@@ -5,7 +5,7 @@
 // Résultat : tableau + TOTAL, écrit aussi dans results/suite-<date>.txt. Code de sortie 1 si au moins un ✘ ou un plantage.
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const here = __dirname, root = path.resolve(here, '..', '..');
-const env = { ...process.env, SRC: path.join(root, 'src'), BAK: path.join(root, '_backup-phase2b-20260930-071509'), BAK_AUTONOMIE: path.join(root, '_backup-mission-autonomie-20261005-0030') };
+const env = { ...process.env, OMNI_SERVICE_DISABLE: '1', SRC: path.join(root, 'src'), BAK: path.join(root, '_backup-phase2b-20260930-071509'), BAK_AUTONOMIE: path.join(root, '_backup-mission-autonomie-20261005-0030') };
 const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(here).filter(f => /^test.*\.js$/.test(f)).sort();
 let tok = 0, tko = 0, crash = 0; const lines = [];
 for (const f of files) {

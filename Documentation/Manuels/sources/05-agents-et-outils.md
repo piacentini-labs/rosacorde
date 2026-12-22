@@ -1,6 +1,6 @@
 # Guide des agents et des outils
 
-*Version de Rosacorde concernée : 0.1.0 · Dernière mise à jour : 21/12/2026*
+*Version de Rosacorde concernée : 0.2.0 · Dernière mise à jour : 22/12/2026*
 
 Un **agent** est une IA qui ne se contente pas de répondre : elle *agit* par étapes (lire des fichiers, en écrire, lancer un test…) pour atteindre un but que vous avez fixé. Ce guide explique ce que fait celui de Rosacorde, comment le cadrer, et comment garder le contrôle.
 
@@ -40,7 +40,7 @@ Pour un dossier hors du dossier de travail, une fenêtre propose :
 | **Autoriser tout pour cette tâche** | pendant cette tâche seulement |
 | **Refuser** | l'agent n'y accède pas |
 
-**Jamais autorisables** : les racines de disque, le dossier utilisateur entier, Windows, Program Files, les données d'applications (AppData), les données d'OmniRoute. Les commandes restent toujours limitées au dossier de travail.
+**Jamais autorisables** : les racines de disque, le dossier utilisateur entier, les dossiers du système et des programmes, les données d'applications (AppData sous Windows), les données d'OmniRoute et le dossier `Donnees-personnelles` des versions portables. Les commandes restent toujours limitées au dossier de travail.
 
 ![Fichiers et permissions](images/param-permissions.png)
 
@@ -78,17 +78,17 @@ Chaque étape affiche son état : ⏳ en attente, ▶️ en cours, ✅ terminé,
 
 « Crée une vidéo de 4 scènes sur… » produit un scénario, des images, des voix et un montage. Le projet est enregistré après chaque étape : une scène en échec n'arrête plus la vidéo, et **▶ Reprendre la vidéo** relance après une interruption. Sous la vidéo, **🎞️ Scènes** permet de refaire l'image d'une scène, de la remplacer par la vôtre, de réécrire une narration, de régler la durée, les sous-titres et la transition, puis **🎬 Remonter la vidéo**.
 
-> ℹ️ **À savoir.** Il s'agit d'un **montage d'images avec narration**. **Aucune séquence vidéo n'est générée par une IA** dans la version 0.1.0.
+> ℹ️ **À savoir.** Il s'agit d'un **montage d'images avec narration**. **Aucune séquence vidéo n'est générée par une IA** dans la version 0.2.0.
 
 ## 7. Les outils intégrés
 
 | Outil | Rôle |
 |---|---|
 | Recherche Internet | cherche et lit des pages, cite les sources (voir le *Manuel de l'utilisateur*) |
-| Lecture de documents | PDF, Word… et reconnaissance de texte (OCR) de Windows, sur votre ordinateur |
+| Lecture de documents | PDF, Word… et reconnaissance de texte (OCR) de Windows, ou Tesseract sous Linux, sur votre ordinateur |
 | Mémoire du projet | retient des éléments d'une discussion à l'autre |
 | Génération d'images | moteurs gratuits ou avec clé (voir *Modèles locaux et distants*) |
-| Voix et transcription | voix de Windows (locale), transcription locale ou distante |
+| Voix et transcription | voix de Windows, ou eSpeak NG sous Linux (locales) ; transcription locale (Windows seulement) ou distante |
 | Modes IA | méthodes de travail (par exemple, le mode Développement propose des tests et dit comment vérifier) |
 
 ## 8. Bien cadrer une tâche : mode d'emploi

@@ -12,7 +12,7 @@ const { writeFileAtomic } = require('./fsutil');
 
 const SECRET_RX = /(sk-|cfat_|AIza|Bearer\s+)[\w.-]{6,}/g;
 const mask = s => String(s || '').replace(SECRET_RX, '$1***');
-const norm = p => path.resolve(String(p || '')).replace(/[\\/]+$/, '').toLowerCase();
+const norm = p => { const r = path.resolve(String(p || '')).replace(/[\\/]+$/, ''); return process.platform === 'win32' ? r.toLowerCase() : r; };
 
 function createMaintenance({ appDir, testsDir, dataDir, execPath = process.execPath, spawn = realSpawn, stableDirs = [], selfChecks = async () => [], now = () => Date.now(), testTimeoutMs = 170000, nodeEnv = { ELECTRON_RUN_AS_NODE: '1' }, hasModule = m => { try { require.resolve(m, { paths: [appDir] }); return true; } catch { return false; } } } = {}) {
   const root = path.join(dataDir, 'maintenance');

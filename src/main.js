@@ -13,6 +13,19 @@ const { createResourceManager } = require('./resource-manager');
 const { writeFileAtomic } = require('./fsutil');
 const crypto = require('crypto');
 const os = require('os');
+const plateforme = require('./platform');
+const emplacements = require('./emplacements');
+const { creerChiffrement } = require('./chiffrement');
+
+// ===== Mode installé ou portable (emplacements.js) : décidé AVANT tout accès aux données =====
+const LIEU = emplacements.detecter();
+const LIEU_ERREUR = emplacements.preparer(LIEU);
+if (LIEU.portable && !LIEU_ERREUR && typeof app.setPath === 'function') {
+  app.setPath('userData', LIEU.userData); app.setPath('sessionData', LIEU.userData);
+  try { app.setPath('crashDumps', path.join(LIEU.userData, 'Crashpad')); } catch {}
+  // Clé locale au dossier : le trousseau du bureau Linux n'est pas sollicité (aucune demande de mot de passe).
+  if (process.platform === 'linux' && app.commandLine) app.commandLine.appendSwitch('password-store', 'basic');
+}
 
 // ===== Pool de moteurs (comptes / clés API chiffrées) et service OmniRoute =====
 const DEFAULT_OMNI_BASE = 'http://localhost:20128/v1';
@@ -32,14 +45,9 @@ function systemCrypt() {
       fingerprint: v => crypto.createHash('sha256').update('rosacorde:' + v).digest('hex').slice(0, 16)
     };
   }
-  // Production : chiffrement du système d'exploitation (Windows : DPAPI, lié à la session utilisateur).
+  // Production : voir chiffrement.js (Windows installé : DPAPI, lié à la session ; Linux : trousseau ou clé locale ; portable : clé locale).
   let ss = null; try { ss = require('electron').safeStorage || null; } catch {}
-  return {
-    available: () => !!(ss && typeof ss.isEncryptionAvailable === 'function' && ss.isEncryptionAvailable()),
-    encrypt: v => ss.encryptString(v).toString('base64'),
-    decrypt: b => ss.decryptString(Buffer.from(b, 'base64')),
-    fingerprint: v => crypto.createHash('sha256').update('rosacorde:' + v).digest('hex').slice(0, 16)
-  };
+  return creerChiffrement({ dir: userDataDir(), portable: LIEU.portable, safeStorage: ss });
 }
 let resourceMgr = null;
 function getResourceManager() {
@@ -58,8 +66,8 @@ function safePool() { try { return getPool(); } catch { return null; } }
 let ephemeralKeyMgr = null;
 function EK() { if (!ephemeralKeyMgr) ephemeralKeyMgr = createEphemeralKeyManager({ pool: getPool(), log: m => { try { console.log('[clés éphémères] ' + m); } catch {} } }); return ephemeralKeyMgr; }
 
-// Dossier de départ de la navigation : « Documents\\Rosacorde » (créé au premier lancement). Variable réservée aux tests automatiques.
-const BASE = process.env.PROJETS_BASE_TEST || path.join(require('os').homedir(), 'Documents', 'Rosacorde');
+// Dossier de départ de la navigation : réglage « dossierProjets », sinon Documents/Rosacorde (installé) ou <portable>/Projets. Créé au lancement.
+const BASE = emplacements.dossierProjets(LIEU, { settingsFile: path.join(userDataDir(), 'app-settings.json') }).dir;
 let categoryRoot = null;
 let workspaceRoot = null;
 let projectAccess = null; // droits des projets liés à un dossier (project-access.js)
@@ -69,7 +77,8 @@ let winRef = null;
 
 const ignored = new Set(['.git', 'node_modules', 'dist', 'build', '.next', '.cache', '.agent-backups']);
 
-const norm = p => path.resolve(p).replace(/[\\/]+$/, '').toLowerCase();
+// Windows ne distingue pas les majuscules ; Linux si (« Projet » et « projet » y sont deux dossiers différents).
+const norm = process.platform === 'win32' ? p => path.resolve(p).replace(/[\\/]+$/, '').toLowerCase() : p => path.resolve(p).replace(/\/+$/, '');
 
 function isInside(root, target) {
   const r = norm(root);
@@ -106,15 +115,19 @@ const grants = []; // { dir, scope, taskId, at }
 // Zone protégée (système, programmes, données d'applications, clés, version stable) → chemin de la zone ou ''.
 function protectedZone(r) {
   const env = process.env;
-  const deny = [env.SystemRoot || 'C:\\Windows', env.ProgramFiles || 'C:\\Program Files', env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', env.ProgramData || 'C:\\ProgramData',
-    env.APPDATA, env.LOCALAPPDATA, path.join(os.homedir(), '.omniroute'), path.join(os.homedir(), '.ssh'), userDataDir()].filter(Boolean);
-  return deny.find(d => isInside(d, r)) || '';
+  const sys = process.platform === 'win32' ? [env.SystemRoot || 'C:\\Windows', env.ProgramFiles || 'C:\\Program Files', env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', env.ProgramData || 'C:\\ProgramData', env.APPDATA, env.LOCALAPPDATA]
+    : process.platform === 'linux' ? require('./platform/linux').zonesProtegees() : [];
+  const deny = [...sys, path.join(os.homedir(), '.omniroute'), path.join(os.homedir(), '.ssh'), LIEU.donnees, LIEU.moteur, userDataDir()].filter(Boolean);
+  // Données de TOUTES les instances OmniRoute (.omniroute-20129…), pas seulement celles de la principale.
+  const omni = /^\.omniroute[^\\/]*/i.exec(path.relative(os.homedir(), path.resolve(r)));
+  return deny.find(d => isInside(d, r)) || (omni ? path.join(os.homedir(), omni[0]) : '');
 }
 function forbiddenGrant(dir) {
   const r = path.resolve(String(dir || ''));
   if (!path.isAbsolute(String(dir || ''))) return 'chemin non absolu';
   if (norm(r) === norm(path.parse(r).root)) return 'racine d’un disque';
   if (norm(r) === norm(os.homedir())) return 'dossier utilisateur complet (trop large)';
+  if (LIEU.portable && isInside(r, LIEU.donnees)) return 'dossier contenant les données personnelles de Rosacorde (trop large)';
   const hit = protectedZone(r);
   return hit ? 'zone protégée (' + hit + ')' : '';
 }
@@ -425,6 +438,11 @@ function runShortcut(w, action) {
   else if (action === 'minimize') w.minimize();
 }
 
+// Ce que l'interface doit savoir du système et du mode (libellés exacts) ; aucune donnée sensible.
+function infosEnv() {
+  let methode = ''; try { const c = systemCrypt(); methode = c.methode ? c.methode() : 'test'; } catch {}
+  return { plateforme: process.platform, mode: LIEU.mode, chiffrement: methode, sansBacASable: process.argv.includes('--no-sandbox'), interfaceAFaire: emplacements.interfaceAFaire(LIEU) };
+}
 function makeWindow() {
   const w = new BrowserWindow({
     width: 1500,
@@ -432,11 +450,12 @@ function makeWindow() {
     minWidth: 860,
     minHeight: 560,
     title: 'Rosacorde',
-    icon: path.join(__dirname, 'brand', 'rosacorde.ico'),
+    icon: process.platform === 'win32' ? path.join(__dirname, 'brand', 'rosacorde.ico') : path.join(__dirname, 'brand', 'rosacorde-256.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      additionalArguments: ['--rosacorde-env=' + encodeURIComponent(JSON.stringify(infosEnv()))]
     }
   });
   winRef = w;
@@ -462,6 +481,11 @@ function makeWindow() {
 const primaryInstance = app.requestSingleInstanceLock();
 // Instance unique : une seconde instance se ferme aussitôt ; l'instance existante revient au premier plan.
 if (!primaryInstance) app.quit();
+// Dossier portable déplacé depuis le dernier lancement : les chemins enregistrés dans ses données sont corrigés avant toute lecture.
+if (primaryInstance && LIEU.portable && !LIEU_ERREUR) {
+  try { const d = emplacements.apresDeplacement(LIEU); if (d.de) console.log('[portable] dossier déplacé : ' + d.fichiers.length + ' fichier(s) de réglages corrigé(s)'); }
+  catch (e) { console.error('[portable] correction des chemins impossible : ' + ((e && e.message) || e)); }
+}
 app.on('second-instance', () => {
   if (!winRef || winRef.isDestroyed()) return;
   if (winRef.isMinimized()) winRef.restore();
@@ -471,6 +495,10 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
+  if (LIEU_ERREUR) {
+    if (dialog.showErrorBox) dialog.showErrorBox('Rosacorde (version portable)', 'Impossible d’écrire dans le dossier de Rosacorde :\n' + LIEU.racine + '\n\nPlacez-le dans un dossier où vous pouvez écrire (pas dans Program Files ni /opt, ni sur un disque protégé), puis relancez.\n\n' + LIEU_ERREUR);
+    return app.quit();
+  }
   if (!process.env.PROJETS_BASE_TEST) { try { fs.mkdirSync(BASE, { recursive: true }); } catch {} }
   if (!primaryInstance) return; // seconde instance : aucune fenêtre créée
   if (Menu && typeof Menu.setApplicationMenu === 'function') Menu.setApplicationMenu(null); // avant la création de la fenêtre
@@ -521,7 +549,7 @@ app.whenReady().then(() => {
   }
   ipcMain.handle('nav-list', (_, rel) => {
     if (String(rel) === PC) {
-      const drives = []; for (let c = 65; c <= 90; c++) { const d = String.fromCharCode(c) + ':\\'; try { if (fs.existsSync(d)) drives.push({ name: 'Disque ' + d, type: 'dir', rel: d, extra: true }); } catch {} }
+      const drives = process.platform === 'linux' ? require('./platform/linux').disques().map(d => ({ ...d, type: 'dir', extra: true })) : []; if (process.platform === 'win32') for (let c = 65; c <= 90; c++) { const d = String.fromCharCode(c) + ':\\'; try { if (fs.existsSync(d)) drives.push({ name: 'Disque ' + d, type: 'dir', rel: d, extra: true }); } catch {} }
       return { rel: PC, name: 'Ce PC', abs: '', top: false, pc: true, parent: '.', entries: [...pcShortcuts(), ...drives], more: 0 };
     }
     const dir = navResolve(rel);
@@ -954,7 +982,7 @@ ${String(prompt)}`;
   });
 
   ipcMain.handle('voice-dictation', async () => {
-    if (process.platform !== 'win32') return { ok: false, error: 'Windows uniquement' };
+    if (process.platform !== 'win32') return { ok: false, unsupported: true, error: 'la dictée du système n’existe que sous Windows' };
     if (winRef && !winRef.isDestroyed()) {
       winRef.focus();
       winRef.webContents.focus();
@@ -1017,7 +1045,7 @@ ${String(prompt)}`;
     const port = manual ? Math.trunc(Number(d.port)) : await nextFreePort(pool);
     // Port attribué automatiquement : jamais un dossier déjà présent sur le disque (aucune reprise des données d'une autre instance).
     // Port saisi par l'utilisateur : convention historique (il peut déclarer une instance dont le dossier existe déjà).
-    const dataDir = portAllocator.pickDataDir({ home: os.homedir(), port, claimed: pool.claimedDataDirs(), exists: p => { try { return fs.existsSync(p); } catch { return false; } }, avoidExisting: !manual });
+    const dataDir = portAllocator.pickDataDir({ home: LIEU.omniHome, port, claimed: pool.claimedDataDirs(), exists: p => { try { return fs.existsSync(p); } catch { return false; } }, avoidExisting: !manual });
     return pool.addOmniInstance({ port, label: d.label, dataDir });
   });
   ipcMain.handle('omni-instance-next', async () => {
@@ -1194,7 +1222,7 @@ ipcMain.handle('report-open', async (_, file) => {
   // Identification de la version (affichée dans l'interface et dans les exports).
   ipcMain.handle('app-info', () => {
     let pkg = {}; try { pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')); } catch {}
-    return { name: pkg.name || 'rosacorde', version: pkg.version || (typeof app.getVersion === 'function' ? app.getVersion() : '?'), electron: process.versions.electron || '', node: process.versions.node || '', dataDir: userDataDir() };
+    return { name: pkg.name || 'rosacorde', version: pkg.version || (typeof app.getVersion === 'function' ? app.getVersion() : '?'), electron: process.versions.electron || '', node: process.versions.node || '', dataDir: userDataDir(), mode: LIEU.mode, plateforme: process.platform, racine: LIEU.racine };
   });
   // Magasin de configuration (config-store.js) : persistance générique côté main, espaces de noms user / shared / system. La portée « system » est
   // en lecture seule pour le renderer. Aucun secret accepté (voir config-store.js). Les anciennes clés du localStorage ne sont pas touchées.
@@ -1300,12 +1328,12 @@ ipcMain.handle('report-open', async (_, file) => {
     for (const f of files.slice(0, 50)) { try { added.push(LRN().add(cat, f)); } catch (e) { errors.push({ name: path.basename(String(f)), error: String(e.message || e) }); } }
     return { ok: true, added, errors };
   });
-  ipcMain.handle('storage-info', () => ({ userData: userDataDir(), tasks: path.join(userDataDir(), 'agent-tasks'), reports: REPORTS_DIR(), media: MEDIA_DIR(), keys: process.env.ENGINE_POOL_FILE_TEST || path.join(userDataDir(), 'engine-pool.json'), engines: path.join(userDataDir(), 'engines.json'), settings: path.join(userDataDir(), 'app-settings.json') }));
+  ipcMain.handle('storage-info', () => ({ mode: LIEU.mode, racine: LIEU.racine, projets: BASE, omniroute: LIEU.omniHome, userData: userDataDir(), tasks: path.join(userDataDir(), 'agent-tasks'), reports: REPORTS_DIR(), media: MEDIA_DIR(), keys: process.env.ENGINE_POOL_FILE_TEST || path.join(userDataDir(), 'engine-pool.json'), engines: path.join(userDataDir(), 'engines.json'), settings: path.join(userDataDir(), 'app-settings.json') }));
 
   // ===== Projets et copie vérifiée des discussions (étape 3a) =====
   let projectStore = null, chatMirror = null;
   const PS = () => projectStore || (projectStore = require('./project-store').createProjectStore({ dir: userDataDir, checkFolder: forbiddenGrant,
-    autonomousDefault: () => (process.env.APP_DATA_TEST ? path.join(process.env.APP_DATA_TEST, '..', 'autonomes') : path.join(app.getPath('documents'), 'Projets IA')) }));
+    autonomousDefault: () => (process.env.APP_DATA_TEST ? path.join(process.env.APP_DATA_TEST, '..', 'autonomes') : path.join(LIEU.portable ? LIEU.projets : app.getPath('documents'), 'Projets IA')) }));
   const CM = () => chatMirror || (chatMirror = require('./chat-mirror').createChatMirror({ dir: userDataDir }));
   ipcMain.handle('chat-mirror-save', (_, chats, folders, deleted) => CM().save(chats, folders, deleted));
   ipcMain.handle('chat-mirror-status', () => CM().status());
@@ -1408,7 +1436,7 @@ ipcMain.handle('report-open', async (_, file) => {
   let engineReg = null;
   // Moteurs locaux de Windows (OCR, voix, dictée) et recherche Internet (fournisseurs branchables, réglages dans <userData>/web-search.json).
   let winMedia = null, webSearch = null;
-  const WM = () => winMedia || (winMedia = (global.__winMediaTest || require('./win-media').createWinMedia()));
+  const WM = () => winMedia || (winMedia = (global.__winMediaTest || (process.platform === 'linux' ? require('./linux-media').createLinuxMedia() : require('./win-media').createWinMedia())));
   const WEB_FILE = () => path.join(userDataDir(), 'web-search.json');
   const webSettings = () => { let s = {}; try { s = JSON.parse(fs.readFileSync(WEB_FILE(), 'utf8')); } catch {} return { enabled: true, providers: ['duckduckgo', 'brave-web', 'wikipedia'], maxResults: 6, readPages: 3, pageChars: 6000, timeoutMs: 12000, lang: 'fr', searxngUrl: '', ...s }; };
   function saveWebSettings(patch) {
@@ -1684,9 +1712,10 @@ ipcMain.handle('report-open', async (_, file) => {
   const settingsFile = () => path.join(userDataDir(), 'app-settings.json');
   const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) || {}; } catch { return {}; } };
   const writeSettings = st => { fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(st, null, 2)); };
-  const launcher = process.platform === 'win32'
-    ? require('./platform/win32').omniLauncher({ override: readSettings().omniLauncher || null })
-    : { available: false, reason: 'démarrage automatique : Windows uniquement pour l’instant' };
+  const launcher = plateforme.omniLauncher({ moteur: LIEU.moteur, override: readSettings().omniLauncher || null });
+  // Portable : l'instance principale utilise elle aussi SON dossier de données, dans le dossier portable (et non ~/.omniroute), sans hériter d'une
+  // clé d'accès définie dans les variables de l'ordinateur hôte. Mode installé : inchangé.
+  if (LIEU.portable && launcher.available) { const dd = path.join(LIEU.omniHome, '.omniroute'); try { fs.mkdirSync(dd, { recursive: true, mode: 0o700 }); require('./omniroute-instances').cleNeuve(dd); } catch {} launcher.env = { ...(launcher.env || {}), DATA_DIR: dd, OMNIROUTE_API_KEY: undefined }; }
   let omniBase = DEFAULT_OMNI_BASE; try { const pv = getPool().listPublic().providers.find(x => x.id === 'omniroute'); if (pv) omniBase = pv.baseUrl; } catch {}
   omniService = createOmniService({
     base: omniBase, launcher,
@@ -1704,7 +1733,7 @@ ipcMain.handle('report-open', async (_, file) => {
   ipcMain.handle('omni-start', () => omniService.ensureRunning({ reason: 'demande utilisateur' }));
   // ===== Instances OmniRoute supplémentaires (B, C…) : un service par instance (voir omniroute-instances.js) =====
   // L'instance principale garde son service ci-dessus, inchangé : le gestionnaire ne fait que lire son état.
-  const w32p = process.platform === 'win32' ? require('./platform/win32') : null;
+  const outilsProcessus = plateforme.processTools();
   // Isolation de clé, GÉNÉRIQUE : toute instance supplémentaire (quel que soit son nombre ou son port) ne doit pas hériter de OMNIROUTE_API_KEY
   // (valeur `undefined` = variable absente du processus). OmniRoute accepte toute requête présentant la valeur de OMNIROUTE_API_KEY
   // (isConfiguredEnvApiKey) : héritée de la variable Windows, elle ferait accepter par CHAQUE instance une clé qui n'est pas la sienne.
@@ -1715,17 +1744,16 @@ ipcMain.handle('report-open', async (_, file) => {
   try {
     instanceMgr = createInstanceManager({
       pool: getPool(), primaryId: 'omniroute', primaryService: omniService,
-      makeLauncher: ({ port, dataDir }) => w32p
-        ? w32p.omniInstanceLauncher({ port, dataDir, override: readSettings().omniLauncher || null, extraEnv: instanceEnvOf(port) })
-        : { available: false, reason: 'démarrage automatique : Windows uniquement pour l’instant' },
+      home: LIEU.omniHome,
+      makeLauncher: ({ port, dataDir }) => plateforme.instanceLauncher({ port, dataDir, moteur: LIEU.moteur, override: readSettings().omniLauncher || null, extraEnv: instanceEnvOf(port) }),
       readSettings, writeSettings,
-      processTools: w32p ? { find: port => w32p.omniProcess({ port }), kill: pid => w32p.killTree(pid) } : null,
+      processTools: outilsProcessus,
       onChange: list => { if (winRef && !winRef.isDestroyed()) winRef.webContents.send('omni-instances-status', list); }
     });
   } catch { instanceMgr = null; }
   const IM = () => { if (!instanceMgr) throw Error('Gestion des instances indisponible.'); return instanceMgr; };
   // Page « Comptes et quotas » : état RÉEL collecté à chaque demande (processus, connexions, quotas, derniers appels) ; l'inventaire fichier est HISTORIQUE.
-  const accountsCollector = require('./accounts-quotas').createAccountsCollector({ pool: getPool(), instanceManager: instanceMgr });
+  const accountsCollector = require('./accounts-quotas').createAccountsCollector({ pool: getPool(), instanceManager: instanceMgr, home: LIEU.omniHome });
   ipcMain.handle('accounts-quotas', () => accountsCollector.collect());
   ipcMain.handle('accounts-inventory', () => accountsCollector.inventory(path.join(path.dirname(__dirname), 'inventaire', 'comptes-et-quotas.json')));
   // Administration minimale d'une instance (omni-admin.js) : lecture des connexions (secrets masqués) ; seule écriture : désactiver un essai de connexion sans clé.
@@ -1733,8 +1761,8 @@ ipcMain.handle('report-open', async (_, file) => {
   // (identifiant brut de la machine, lu par le module node-machine-id d'OmniRoute lui-même → calcul identique à la commande « omniroute »).
   const omniAdminMod = require('./omni-admin');
   const omniMachineId = () => {
-    const la = w32p ? w32p.omniLauncher({}) : null;
-    const root = la && la.available ? la.cwd : path.join(process.env.APPDATA || '', 'npm', 'node_modules', 'omniroute');
+    const la = plateforme.omniLauncher({ moteur: LIEU.moteur }); if (!la.available) throw Error(la.reason);
+    const root = la.cwd;
     const m = require('module').createRequire(path.join(root, 'package.json'))('node-machine-id');
     return (m.machineIdSync || (m.default && m.default.machineIdSync))(true);
   };
@@ -1771,12 +1799,12 @@ ipcMain.handle('report-open', async (_, file) => {
   // ===== Diagnostic de démarrage (startup-check.js) : prérequis, instances, clés, dossiers, réglages — lecture seule, explications en clair =====
   ipcMain.handle('startup-diagnose', () => {
     let launcher = null, omniVersion = '';
-    try { if (process.platform === 'win32' || process.env.STARTUP_LAUNCHER_TEST) launcher = process.env.STARTUP_LAUNCHER_TEST ? JSON.parse(process.env.STARTUP_LAUNCHER_TEST) : require('./platform/win32').omniLauncher(); } catch (e) { launcher = { available: false, reason: String(e.message || e) }; }
-    try { const appData = process.env.APPDATA || ''; omniVersion = JSON.parse(fs.readFileSync(path.join(appData, 'npm', 'node_modules', 'omniroute', 'package.json'), 'utf8')).version || ''; } catch {}
+    try { launcher = process.env.STARTUP_LAUNCHER_TEST ? JSON.parse(process.env.STARTUP_LAUNCHER_TEST) : plateforme.omniLauncher({ moteur: LIEU.moteur, override: readSettings().omniLauncher || null }); } catch (e) { launcher = { available: false, reason: String(e.message || e) }; }
+    if (launcher && launcher.available) omniVersion = plateforme.omniVersion(launcher);
     let instances = []; try { instances = instanceMgr ? instanceMgr.list() : []; } catch {}
     let keys = { providers: [], keys: [], ephemeralKeys: [] }; try { keys = P().listPublic(); } catch {}
     let configHealth = []; try { configHealth = CS().list(); } catch {}
-    return require('./startup-check').diagnose({ launcher, omniVersion, instances, keys, dataDir: userDataDir(), projectsBase: BASE, configHealth, electron: process.versions.electron || '' });
+    return require('./startup-check').diagnose({ launcher, omniVersion, instances, keys, dataDir: userDataDir(), projectsBase: BASE, configHealth, electron: process.versions.electron || '', env: infosEnv(), racine: LIEU.racine });
   });
   // ===== Maintenance automatique (diagnostic, régressions, tâches, nouveau test) =====
   const APP_DIR = path.dirname(__dirname);
@@ -1806,13 +1834,12 @@ ipcMain.handle('report-open', async (_, file) => {
   ipcMain.handle('maintenance-fix-prompt', (_, id) => maint.fixPrompt(String(id)));
   ipcMain.handle('maintenance-auto', (_, v) => { const st = readSettings(); st.maintenanceAuto = !!v; writeSettings(st); return !!v; });
   ipcMain.handle('omni-restart-test', () => {
-    if (process.platform !== 'win32') return { ok: false, steps: [], reason: 'test disponible sous Windows uniquement' };
+    if (!outilsProcessus) return { ok: false, steps: [], reason: 'test indisponible sur ce système' };
     let port = 20128; try { port = Number(new URL(omniBase).port) || 20128; } catch {}
-    const w32 = require('./platform/win32');
-    return omniService.restartTest({ findProcess: () => w32.omniProcess({ port }), kill: pid => w32.killTree(pid) });
+    return omniService.restartTest({ findProcess: () => outilsProcessus.find(port), kill: outilsProcessus.kill });
   });
   ipcMain.handle('omni-autostart', (_, v) => { const st = readSettings(); st.omniAutostart = !!v; writeSettings(st); return omniService.setAutostart(!!v); });
-  if (typeof app.getPath === 'function' && !process.env.OMNI_SERVICE_DISABLE) {
+  if (typeof app.getPath === 'function' && !process.env.OMNI_SERVICE_DISABLE && !process.argv.some(x => x.startsWith('--exporter-environnement='))) {
     omniService.ensureRunning({ reason: 'lancement de l’application' }).catch(() => {});
     omniService.watch(30000);
     // Instances supplémentaires activées : démarrage (si arrêtées et autorisé) puis surveillance indépendante de chacune.
@@ -1860,8 +1887,46 @@ ipcMain.handle('report-open', async (_, file) => {
     }, 120000).unref();
   }
 
+  // ===== Mode portable : réglages de l'interface, dossier des projets, copie de l'environnement =====
+  // Synchrone : appelé par preload.js AVANT les scripts de la page, seulement s'il y a quelque chose à corriger ou à importer.
+  if (typeof ipcMain.on === 'function') {
+    ipcMain.on('interface-corriger', (ev, entrees) => { try { ev.returnValue = emplacements.interfaceAFaire(LIEU) ? emplacements.interfaceCorrigee(LIEU, entrees) : {}; } catch { ev.returnValue = null; } });
+    ipcMain.on('interface-faite', ev => { try { if (LIEU.portable) emplacements.interfaceFaite(LIEU); } catch {} ev.returnValue = true; });
+  }
+  ipcMain.handle('dossier-projets-choisir', async (_, defaut) => {
+    let d = '';
+    if (!defaut) {
+      const r = await dialog.showOpenDialog(winRef || undefined, { title: 'Dossier de départ des projets', properties: ['openDirectory', 'createDirectory'], defaultPath: BASE });
+      if (!r || r.canceled || !r.filePaths || !r.filePaths[0]) return null;
+      d = path.resolve(r.filePaths[0]); const why = forbiddenGrant(d); if (why) throw Error('Dossier refusé : ' + why + '.');
+    }
+    const st = readSettings(); if (d) st.dossierProjets = d; else delete st.dossierProjets; writeSettings(st);
+    return { dir: d || LIEU.projets, redemarrer: true };
+  });
+  const exporterVers = (racine, reglages) => require('./export-portable').exporter({
+    racine, userData: userDataDir(), instances: instanceMgr ? instanceMgr.list() : [], reglagesInterface: reglages, dechiffrer: s => systemCrypt().decrypt(s),
+    dossierProjets: norm(BASE) === norm(LIEU.projets) ? '' : BASE
+  });
+  ipcMain.handle('portable-exporter', async (_, reglages) => {
+    const r = await dialog.showOpenDialog(winRef || undefined, { title: 'Choisir le dossier de la version portable de Rosacorde', properties: ['openDirectory'] });
+    if (!r || r.canceled || !r.filePaths || !r.filePaths[0]) return null;
+    return exporterVers(r.filePaths[0], reglages);
+  });
+  // Même opération sans fenêtre : Rosacorde --exporter-environnement=<dossier portable> (application fermée). Affiche un bilan, jamais une clé.
+  const argExport = process.argv.find(a => a.startsWith('--exporter-environnement='));
+  if (argExport) return exporterSansFenetre(argExport.slice(argExport.indexOf('=') + 1), exporterVers);
+
   makeWindow();
 });
+async function exporterSansFenetre(racine, exporterVers) {
+  let code = 0;
+  try {
+    const w = new BrowserWindow({ show: false }); await w.loadFile(path.join(__dirname, 'vide.html'));
+    const reglages = await w.webContents.executeJavaScript('({ ...localStorage })');
+    console.log(JSON.stringify(exporterVers(path.resolve(racine), reglages), null, 2));
+  } catch (e) { console.error('Export impossible : ' + ((e && e.message) || e)); code = 1; }
+  app.exit(code);
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

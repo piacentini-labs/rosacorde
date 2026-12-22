@@ -468,7 +468,7 @@
         const fit = select(L.FITS.filter(x => x !== 'tile').map(x => [x, FIT_LBL[x]]), l.fit === 'tile' ? 'cover' : l.fit); fit.onchange = () => { l.fit = fit.value; commit(comp); }; g.appendChild(labelWrap('Ajustement', fit));
         const rt = select([[0.25, '× 0,25'], [0.5, '× 0,5'], [0.75, '× 0,75'], [1, 'normale'], [1.5, '× 1,5'], [2, '× 2']].map(([v, x]) => [String(v), x]), String(l.video.rate)); rt.onchange = () => { l.video.rate = Number(rt.value); commit(comp); }; g.appendChild(labelWrap('Vitesse', rt));
         if (!vids.length) g.appendChild(mk('div', 'cc-warn', 'Aucune vidéo : ce calque reste invisible tant qu’aucune vidéo n’est choisie.'));
-        g.appendChild(mk('div', 'cc-note', 'Lecture en boucle, sans son ; en pause quand la fenêtre est masquée ou si Windows demande moins d’animations.'));
+        g.appendChild(mk('div', 'cc-note', 'Lecture en boucle, sans son ; en pause quand la fenêtre est masquée ou si le système demande moins d’animations.'));
       } else g.appendChild(mk('div', 'cc-note', 'Type inconnu : calque conservé mais non affiché.'));
       const op = range(0, 1, 0.05, l.opacity); op.oninput = () => { l.opacity = Number(op.value); commit(comp); }; g.appendChild(labelWrap('Opacité', op));
       {

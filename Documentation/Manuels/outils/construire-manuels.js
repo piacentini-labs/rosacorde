@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), SRC = path.join(ROOT, 'sources'), HTML = path.join(ROOT, 'html'), PDF = path.join(ROOT, 'pdf');
 const pkg = JSON.parse(fs.readFileSync(path.resolve(ROOT, '..', '..', 'package.json'), 'utf8'));
-const VERSION = pkg.version, DATE = '21/12/2026';
+const VERSION = pkg.version, DATE = '22/12/2026';
 const DOCS = [
   ['00-glossaire', 'Glossaire', 'Glossaire'],
   ['01-demarrage-rapide', 'Guide de démarrage rapide', 'Demarrage-rapide'],
@@ -15,7 +15,8 @@ const DOCS = [
   ['05-agents-et-outils', 'Guide des agents et des outils', 'Agents-et-outils'],
   ['06-confidentialite-et-securite', 'Manuel de la confidentialité et de la sécurité', 'Confidentialite-et-securite'],
   ['07-guide-de-depannage', 'Guide de dépannage', 'Depannage'],
-  ['08-documentation-technique', 'Documentation technique pour les développeurs', 'Documentation-technique']
+  ['08-documentation-technique', 'Documentation technique pour les développeurs', 'Documentation-technique'],
+  ['09-installation-et-versions-portables', "Guide d'installation et des versions portables", 'Installation-et-versions-portables']
 ];
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
