@@ -27,7 +27,7 @@
     head.append(mk('p', 'about-slogan', 'Toutes vos intelligences, un seul atelier.'), mk('p', 'cc-note', 'Many minds. One workspace. · Édité par Piacentini Labs'));
     box.appendChild(head);
     const api = W.api || {};
-    try { const i = api.appInfo ? await api.appInfo() : null; if (i) ui.note(box, 'Version ' + i.version + (i.electron ? ' · Electron ' + i.electron : '')); } catch {}
+    try { const i = api.appInfo ? await api.appInfo() : null; if (i) ui.note(box, 'Version ' + i.version + (i.electron ? ' · Electron ' + i.electron : '') + (i.mode ? ' · version ' + (i.mode === 'portable' ? 'portable' : 'installée') + (i.plateforme === 'linux' ? ' Linux' : i.plateforme === 'win32' ? ' Windows' : '') : '')); } catch {}
     ui.h3(box, 'Licence');
     ui.note(box, '© 2026 Jessy Piacentini (Piacentini Labs). Logiciel libre sous GNU GPL, version 3 : vous pouvez le redistribuer et le modifier selon ses termes. Fourni SANS AUCUNE GARANTIE. Texte complet : fichier LICENSE ; mentions de tiers : fichier NOTICE.');
     ui.h3(box, 'Nom et identité');

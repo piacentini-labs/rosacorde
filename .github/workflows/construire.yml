@@ -1,6 +1,6 @@
 # Construction de Rosacorde sur GitHub (machines fournies par GitHub). Ce workflow NE SIGNE RIEN :
-# il lance les tests, construit l'archive portable et l'installateur, calcule les empreintes SHA-256 et conserve les fichiers.
-# Il se lance à la main (onglet Actions), en poussant une étiquette de version (v0.1.0) ou à l'ouverture d'une demande de fusion vers main (vérification exigée avant fusion).
+# il lance les tests sous Windows et Linux, construit les distributions des deux systèmes, calcule les empreintes SHA-256 et conserve les fichiers.
+# Il se lance à la main (onglet Actions), en poussant une étiquette de version (v0.2.0) ou à l'ouverture d'une demande de fusion vers main (vérification exigée avant fusion).
 name: Construire Rosacorde
 
 on:
@@ -19,7 +19,11 @@ concurrency:
 
 jobs:
   tests:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        systeme: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.systeme }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,16 +38,17 @@ jobs:
         working-directory: _session-patches/tests-automatiques
         run: |
           npm ci
-          node run_suite.js
+          node run_parallel.js
 
   construire:
     needs: tests
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - { systeme: windows-latest, cibles: portable sans-exe nsis, nom: windows }
+          - { systeme: ubuntu-24.04, cibles: portable deb appimage, nom: linux }
+    runs-on: ${{ matrix.systeme }}
     timeout-minutes: 45
-    permissions:
-      contents: write   # utilisé seulement pour créer la release lors d'une étiquette v*
-      id-token: write
-      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,52 +64,61 @@ jobs:
         run: |
           $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Étiquette $env:GITHUB_REF_NAME différente de la version du paquet (v$v)." }
-      - name: Construire l'archive portable
-        shell: powershell
-        run: ./construire-installateur.ps1 -Format portable
-      - name: Construire l'installateur
-        shell: powershell
-        run: ./construire-installateur.ps1 -Format nsis
-      - name: Empreintes SHA-256
-        shell: pwsh
-        run: |
-          $fichiers = Get-ChildItem installateur -File | Where-Object { $_.Extension -in '.exe', '.zip' } | Sort-Object Name
-          if (-not $fichiers) { throw 'Aucun fichier produit.' }
-          $lignes = foreach ($f in $fichiers) { (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower() + ' *' + $f.Name }
-          [IO.File]::WriteAllText((Join-Path (Get-Location) 'installateur/SHA256SUMS.txt'), (($lignes -join "`n") + "`n"), (New-Object Text.UTF8Encoding $false))
-          Get-Content installateur/SHA256SUMS.txt
+      - name: Construire les distributions
+        run: node outils-construction/construire.js ${{ matrix.cibles }}
       - name: Vérifier qu'aucun fichier n'est signé (pour ne rien affirmer à tort)
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          foreach ($f in Get-ChildItem installateur -File -Filter *.exe) {
+          foreach ($f in Get-ChildItem distributions -File -Filter *.exe) {
             $s = Get-AuthenticodeSignature $f.FullName
             Write-Host "$($f.Name) : $($s.Status)"
             if ($s.Status -ne 'NotSigned') { throw "$($f.Name) a un état de signature inattendu : $($s.Status)" }
           }
       - name: Conserver les fichiers (non signés)
-        id: televerser
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rosacorde-non-signe
-          path: |
-            installateur/*.exe
-            installateur/*.zip
-            installateur/SHA256SUMS.txt
+          name: rosacorde-non-signe-${{ matrix.nom }}
+          path: distributions/Rosacorde-*
           if-no-files-found: error
           retention-days: 30
+
+  reunir:
+    needs: construire
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write   # utilisé seulement pour créer la release lors d'une étiquette v*
+      actions: read
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Réunir les fichiers et calculer les empreintes SHA-256
+        run: |
+          mkdir -p distributions
+          for n in windows linux; do gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "rosacorde-non-signe-$n" --dir distributions; done
+          node outils-construction/construire.js sommes
+      - name: Conserver les empreintes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SHA256SUMS
+          path: distributions/SHA256SUMS.txt
+          if-no-files-found: error
       - name: Attestation de provenance (dépôt public seulement)
         if: ${{ github.event_name != 'pull_request' && !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: |
-            installateur/*.exe
-            installateur/*.zip
+          subject-path: distributions/Rosacorde-*
       - name: Publier la release (étiquette v* seulement ; fichiers NON signés)
         if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          $fichiers = Get-ChildItem installateur -File | Where-Object { $_.Extension -in '.exe', '.zip' -or $_.Name -eq 'SHA256SUMS.txt' } | ForEach-Object FullName
-          $v = $env:GITHUB_REF_NAME.TrimStart('v')
-          gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --title "Rosacorde $v" --notes-file docs/publication/NOTES-0.1.0.md @fichiers
+          v="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Rosacorde $v" --notes-file "docs/publication/NOTES-$v.md" distributions/Rosacorde-* distributions/SHA256SUMS.txt

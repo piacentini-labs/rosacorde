@@ -18,10 +18,10 @@
     R.push({ fn: 'Lecture à voix haute (🔊)', where: (lv.length ? 'Sur cet ordinateur : ' + lv.join(', ') : '') + (gv.length ? (lv.length ? ' ; ' : '') + 'moteurs extérieurs possibles : ' + gv.join(', ') : '') || 'Aucun moteur de voix', local: !gv.length && !!lv.length, note: 'La voix de Windows fonctionne hors ligne.' });
     const ga = names(ext, 'audio'), la = names(loc, 'audio');
     R.push({ fn: 'Transcription (⏺ micro, audio joint)', where: (la.length ? 'Sur cet ordinateur : ' + la.join(', ') : '') + (ga.length ? (la.length ? ' ; ' : '') + 'moteurs extérieurs possibles : ' + ga.join(', ') + ' (le fichier audio est envoyé)' : '') || 'Aucun moteur de transcription', local: !ga.length && !!la.length, note: 'L’enregistrement du micro n’est jamais écrit sur le disque ; seul son texte transcrit est joint au message.' });
-    R.push({ fn: 'Lecture des documents (PDF, Word…) et OCR', where: 'Sur cet ordinateur (extraction du texte, reconnaissance optique de Windows)', local: true, note: 'Seuls les passages utiles sont ensuite envoyés au modèle avec votre message (voir « Conversation »).' });
+    R.push({ fn: 'Lecture des documents (PDF, Word…) et OCR', where: 'Sur cet ordinateur (extraction du texte, reconnaissance optique du système)', local: true, note: 'Seuls les passages utiles sont ensuite envoyés au modèle avec votre message (voir « Conversation »).' });
     R.push({ fn: 'Montage vidéo (🎬)', where: 'Sur cet ordinateur (assemblage des images et des voix)', local: true, note: 'Les images et narrations des scènes viennent des moteurs ci-dessus (voir leurs lignes).' });
     R.push({ fn: 'Mémoire du projet (🧠)', where: 'Fichiers sur cet ordinateur' + (memory && memory.entries ? ' (' + memory.entries + ' élément(s))' : '') + ' ; donnée au modèle seulement si elle est ACTIVÉE', local: true, note: 'Jamais utilisée dans une discussion éphémère ; tout texte ressemblant à un secret est refusé.' });
-    R.push({ fn: 'Clés et comptes', where: 'Sur cet ordinateur, chiffrés par Windows (DPAPI, liés à votre session)', local: true, note: 'Jamais affichées en entier, jamais écrites dans les journaux ni dans les exports.' });
+    R.push({ fn: 'Clés et comptes', where: (((typeof window !== 'undefined' && window.SYS) || {}).portable ? 'Dans ce dossier portable, ' : 'Sur cet ordinateur, ') + (((typeof window !== 'undefined' && window.SYS) || {}).clesDetail || 'chiffrées par Windows (DPAPI, liées à votre session)'), local: true, note: 'Jamais affichées en entier, jamais écrites dans les journaux ni dans les exports.' });
     return R;
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { rows };
@@ -46,7 +46,7 @@
     const engList = engines && Array.isArray(engines.engines) ? engines.engines : Array.isArray(engines) ? engines : [];   // engines-list → { engines, prefs }
     const R = rows({ instances, upstream, web, engines: engList, memory });
     box.appendChild(ui.table(['Fonction', 'Où vont les données', '', 'À savoir'], R.map(r => [r.fn, r.where, ui.badge(r.local ? '🔒 local' : '🌐 extérieur', r.local ? 0 : 1), r.note])));
-    ui.note(box, 'Emplacement des données de l’application : dossier de données Windows de « rosacorde » (conversations, médias, mémoire, ateliers, projets vidéo, réglages). Le dossier du programme ne contient aucune donnée personnelle.');
+    ui.note(box, 'Emplacement des données de l’application : ' + (((typeof window !== 'undefined' && window.SYS) || {}).portable ? '« Donnees-personnelles », dans ce dossier portable' : 'dossier de données « rosacorde » de votre compte') + ' (conversations, médias, mémoire, ateliers, projets vidéo, réglages). Le dossier du programme ne contient aucune donnée personnelle.');
   }, { group: 'system' });
   W.privacyLib = { rows };
 })();

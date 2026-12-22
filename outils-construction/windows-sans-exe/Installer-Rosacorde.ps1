@@ -1,5 +1,5 @@
-﻿# ===== Installation de Rosacorde depuis l'archive portable =====
-# Livré DANS l'archive « Rosacorde-<version>-portable.zip ». Décompressez l'archive, puis double-cliquez « Installer.bat ».
+﻿# ===== Installation de Rosacorde depuis l'archive « sans exe » =====
+# Livré DANS l'archive « Rosacorde-<version>-Windows-Installation-sans-exe.zip ». Décompressez l'archive, puis double-cliquez « Installer.bat ».
 # Copie l'application dans %LOCALAPPDATA%\Programs\Rosacorde (pour l'utilisateur courant, sans droits administrateur), crée les
 # raccourcis Bureau et menu Démarrer, et un script de désinstallation. Vos données (conversations, clés, réglages) restent dans
 # %APPDATA%\rosacorde : elles ne sont jamais copiées, modifiées ni supprimées par ce script (ni par la désinstallation).
@@ -14,6 +14,8 @@ Write-Host 'Installation de Rosacorde' -ForegroundColor Cyan
 if (-not (Test-Path (Join-Path $source 'Rosacorde.exe'))) { throw 'Fichiers introuvables : lancez ce script depuis le dossier décompressé de lʼarchive.' }
 $ouverte = Get-CimInstance Win32_Process -Filter "Name='Rosacorde.exe'" -ErrorAction SilentlyContinue
 if ($ouverte) { throw 'Rosacorde est ouvert : fermez-le, puis relancez lʼinstallation.' }
+if ((Test-Path (Join-Path $cible 'portable.json')) -or (Test-Path (Join-Path $cible 'Donnees-personnelles'))) { throw "Ce dossier contient une version portable et ses données : choisissez un autre dossier ($cible)." }
+if ((Test-Path $cible) -and (Get-ChildItem $cible -Force | Select-Object -First 1) -and -not (Test-Path (Join-Path $cible 'resources\app\src\main.js'))) { throw "Ce dossier contient autre chose que Rosacorde : choisissez un dossier vide ou nouveau ($cible)." }
 if (Test-Path $cible) { Write-Host "Mise à jour de lʼinstallation existante : $cible"; Get-ChildItem $cible | Where-Object { $_.Name -ne 'Desinstaller.ps1' } | Remove-Item -Recurse -Force }
 New-Item -ItemType Directory -Force $cible | Out-Null
 Get-ChildItem $source | Where-Object { $_.Name -notin @('Installer.bat', 'Installer-Rosacorde.ps1') } | Copy-Item -Destination $cible -Recurse -Force
@@ -23,7 +25,8 @@ if (-not $SansRaccourciBureau -and -not $SansRaccourcis) { $b = Join-Path ([Envi
 $des = @'
 # Désinstallation de Rosacorde : retire le programme et ses raccourcis. Vos données (%APPDATA%\rosacorde) sont CONSERVÉES.
 $cible = Split-Path -Parent $MyInvocation.MyCommand.Path
-foreach ($l in @((Join-Path ([Environment]::GetFolderPath('Programs')) 'Rosacorde.lnk'), (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Rosacorde.lnk'))) { if (Test-Path $l) { Remove-Item $l -Force } }
+$sh = New-Object -ComObject WScript.Shell   # seuls les raccourcis de CETTE installation sont retirés
+foreach ($l in @((Join-Path ([Environment]::GetFolderPath('Programs')) 'Rosacorde.lnk'), (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Rosacorde.lnk'))) { if ((Test-Path $l) -and ($sh.CreateShortcut($l).TargetPath -eq (Join-Path $cible 'Rosacorde.exe'))) { Remove-Item $l -Force } }
 Set-Location $env:TEMP; Remove-Item $cible -Recurse -Force
 Write-Host 'Rosacorde a été désinstallé (vos données sont conservées dans %APPDATA%\rosacorde).'
 '@

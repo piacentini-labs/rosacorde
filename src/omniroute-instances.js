@@ -35,12 +35,7 @@ function createInstanceManager({
   now = () => Date.now(),
   // Clé de chiffrement PROPRE d'une instance neuve : <dataDir>/.env (STORAGE_ENCRYPTION_KEY, 32 octets hexadécimaux comme OmniRoute), créé
   // exclusivement (jamais écrasé) et seulement si le dossier n'a encore ni base de données ni .env. Renvoie true si le fichier a été créé.
-  provisionOwnKey = dd => {
-    const envFile = path.join(dd, '.env');
-    if (fs.existsSync(envFile) || fs.existsSync(path.join(dd, 'storage.sqlite'))) return false;
-    fs.writeFileSync(envFile, 'STORAGE_ENCRYPTION_KEY=' + require('crypto').randomBytes(32).toString('hex') + '\n', { flag: 'wx', mode: 0o600 });
-    return true;
-  }
+  provisionOwnKey = cleNeuve
 } = {}) {
   if (!pool) throw Error('pool requis');
   const entries = new Map(); // id d'instance → { svc, base, dataDir, held }
@@ -267,4 +262,10 @@ function createInstanceManager({
   return { sync, list, one, check, checkAll, start, stop, setAutostart, startAll, ensurePortUsable, dispose, _entries: entries };
 }
 
-module.exports = { createInstanceManager, portOf, isLocalBase, instanceName };
+function cleNeuve(dd) {
+  const envFile = path.join(dd, '.env');
+  if (fs.existsSync(envFile) || fs.existsSync(path.join(dd, 'storage.sqlite'))) return false;
+  fs.writeFileSync(envFile, 'STORAGE_ENCRYPTION_KEY=' + require('crypto').randomBytes(32).toString('hex') + '\n', { flag: 'wx', mode: 0o600 });
+  return true;
+}
+module.exports = { cleNeuve, createInstanceManager, portOf, isLocalBase, instanceName };

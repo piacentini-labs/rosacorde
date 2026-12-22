@@ -2,7 +2,7 @@
 // identifiants dangereux refusés, autres tâches/rapports intacts.
 const fs = require('fs'), path = require('path'), os = require('os'), Module = require('module');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(c ? '  ✔' : '  ✘ ECHEC:', m); };
-const D = fs.mkdtempSync(path.join(os.tmpdir(), 'tdel-')); process.env.AGENT_TASKS_DIR_TEST = path.join(D, 'agent-tasks'); process.env.APP_DATA_TEST = D;
+const D = fs.mkdtempSync(path.join(os.tmpdir(), 'tdel-')); process.env.OMNI_SERVICE_DISABLE = '1'; process.env.AGENT_TASKS_DIR_TEST = path.join(D, 'agent-tasks'); process.env.APP_DATA_TEST = D;
 fs.mkdirSync(process.env.AGENT_TASKS_DIR_TEST, { recursive: true });
 const h = {};
 const el = { app: { requestSingleInstanceLock: () => true, whenReady: () => ({ then(f) { setImmediate(f); } }), on() {}, quit() {}, getPath: () => D, relaunch() {}, exit() {} }, BrowserWindow: function () { return { webContents: { on() {}, focus() {} }, loadFile() {}, on() {} }; }, ipcMain: { handle: (n, f) => { h[n] = f; } }, shell: {}, Menu: { buildFromTemplate: () => ({ popup() {} }) }, dialog: {} };

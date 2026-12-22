@@ -19,7 +19,7 @@ Uniquement l'installateur Windows `Rosacorde-Installation-<version>.exe`, constr
 4. **Pas de logiciel malveillant ni indésirable**, pas d'outil de piratage, pas de collecte cachée : voir [PRIVACY.md](../../PRIVACY.md).
 5. **Désinstallation fournie** (désinstalleur de l'installateur ; données de l'utilisateur conservées).
 6. **Authentification à deux facteurs** obligatoire pour tout membre ayant accès au dépôt ou à SignPath.
-7. Les modifications des fichiers `.github/`, `construire-installateur.ps1`, `outils-installation/` et `package*.json` sont relues avec une attention particulière, car elles décident de ce qui est signé.
+7. Les modifications des fichiers `.github/`, `construire-installateur.ps1`, `outils-construction/` et `package*.json` sont relues avec une attention particulière, car elles décident de ce qui est signé.
 8. Toute demande de vérification de SignPath Foundation est traitée sans délai ; une signature peut être révoquée en cas d'abus.
 
 ## Rôles

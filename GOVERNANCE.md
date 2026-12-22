@@ -5,7 +5,7 @@ Rosacorde est un projet de **Piacentini Labs** (organisation GitHub `piacentini-
 | Rôle | Responsabilité | Personne(s) |
 |---|---|---|
 | **Auteur** | modifie le code dans le dépôt sans relecture préalable ; maintient les scripts de construction | Jessy Piacentini |
-| **Relecteur** | relit toute proposition venant d'une personne qui n'est pas auteur (pull request) avant fusion, avec une attention particulière aux fichiers `.github/`, `construire-installateur.ps1`, `outils-installation/` et `package*.json` | Jessy Piacentini |
+| **Relecteur** | relit toute proposition venant d'une personne qui n'est pas auteur (pull request) avant fusion, avec une attention particulière aux fichiers `.github/`, `construire-installateur.ps1`, `outils-construction/` et `package*.json` | Jessy Piacentini |
 | **Approbateur** | décide si une version est publiée ou signée ; vérifie la correspondance entre l'étiquette, le journal des versions et les tests | Jessy Piacentini |
 | **Responsable sécurité** | traite les signalements reçus (voir [SECURITY.md](SECURITY.md)) | Jessy Piacentini |
 

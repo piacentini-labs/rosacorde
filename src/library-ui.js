@@ -39,8 +39,8 @@
     const mine = items.filter(i => !i.missing && i.owned === (kind === 'copies')), others = items.length - mine.length;
     if (!mine.length) return say(kind === 'copies' ? 'Aucune copie de l’application dans la sélection : ces fichiers sont les vôtres.' : 'Aucun fichier à vous dans la sélection : ce sont des copies de l’application.');
     const used = projectsIn(mine);
-    const text = (kind === 'copies' ? 'Mettre à la corbeille Windows ' + mine.length + ' fichier(s) rangé(s) par l’application ?\nLes discussions qui les affichent montreront un fichier manquant.'
-      : '⚠️ SUPPRIMER VOS PROPRES FICHIERS du disque ?\n' + mine.length + ' fichier(s) à leur emplacement d’origine iront à la corbeille Windows.' + (mine.some(i => /^d:/i.test(i.path)) ? '\n⚠️ Certains sont sur le disque D:.' : ''))
+    const text = (kind === 'copies' ? 'Mettre à la corbeille ' + mine.length + ' fichier(s) rangé(s) par l’application ?\nLes discussions qui les affichent montreront un fichier manquant.'
+      : '⚠️ SUPPRIMER VOS PROPRES FICHIERS du disque ?\n' + mine.length + ' fichier(s) à leur emplacement d’origine iront à la corbeille.' + (mine.some(i => /^d:/i.test(i.path)) ? '\n⚠️ Certains sont sur le disque D:.' : ''))
       + (used.length ? '\nUtilisés par le(s) projet(s) : ' + used.join(', ') + '.' : '') + (others ? '\n' + others + ' autre(s) élément(s) de la sélection ne sont pas concernés.' : '') + '\n\n' + some(mine);
     if (!(await askConfirm(text, kind === 'copies' ? 'Mettre à la corbeille' : 'Supprimer mes fichiers'))) return;
     const r = await api().libraryTrash(mine.map(i => i.id), kind);

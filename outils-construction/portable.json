@@ -1,0 +1,4 @@
+{
+  "rosacorde": "version portable",
+  "note": "Ne supprimez pas ce fichier : sa presence indique a Rosacorde de garder toutes ses donnees dans ce dossier."
+}

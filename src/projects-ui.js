@@ -11,7 +11,7 @@
   const btn = (t, fn, cls) => { const b = mk('button', cls || 'chat-tool', t); b.type = 'button'; b.onclick = fn; return b; };
   const say = m => { try { (W.notify || (() => {}))(m); } catch {} };
   const errText = e => String((e && e.message) || e || 'erreur').replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
-  const trim = p => String(p || '').toLowerCase().replace(/[\\/]+$/, '') + '\\';
+  const trim = p => { const s = String(p || ''), k = (s.startsWith('/') ? s : s.toLowerCase()).replace(/[\\/]+$/, ''); return s.startsWith('/') ? k + '/' : k.replace(/\//g, '\\') + '\\'; }; // Linux : « / » et majuscules distinctes
   const within = (root, folder) => !!root && !!folder && trim(root).startsWith(trim(folder));
   /* globals de renderer.js (chargé avant) */
   const allChats = () => { try { return chats; } catch { return []; } };
@@ -104,7 +104,7 @@
           for (const v of await api().deliverableVersions(p.id, f.name)) box.appendChild(btn('Restaurer : ' + when(v), run(async () => { await api().deliverableRestore(p.id, f.name, v); say('Version restaurée. La précédente reste dans la liste.'); await fill(); }), 'zlib-wide'));
           item.appendChild(box);
         })));
-        acts.appendChild(btn('🗑', run(async () => { if (!(await askConfirm('Envoyer « ' + f.name + ' » à la corbeille Windows ?', 'Mettre à la corbeille'))) return; await api().deliverableDelete(p.id, f.name); await fill(); })));
+        acts.appendChild(btn('🗑', run(async () => { if (!(await askConfirm('Envoyer « ' + f.name + ' » à la corbeille ?', 'Mettre à la corbeille'))) return; await api().deliverableDelete(p.id, f.name); await fill(); })));
         item.appendChild(acts); body.appendChild(item);
       }
       const row = mk('div', 'zlib-acts');
@@ -163,7 +163,7 @@
     })));
     if (p.type === 'autonome') row.appendChild(btn('🗑 Supprimer avec les fichiers', run(async () => {
       const s = await api().projectSummary(p.id);
-      if (!(await askConfirm('Supprimer le projet « ' + p.name + ' » et son dossier ?\n' + s.folder + '\n' + s.files + ' fichier(s), ' + size(s.bytes) + ' — envoyés à la corbeille Windows.\nLes discussions et les exports sont conservés.', 'Mettre à la corbeille'))) return;
+      if (!(await askConfirm('Supprimer le projet « ' + p.name + ' » et son dossier ?\n' + s.folder + '\n' + s.files + ' fichier(s), ' + size(s.bytes) + ' — envoyés à la corbeille.\nLes discussions et les exports sont conservés.', 'Mettre à la corbeille'))) return;
       await api().projectRemove(p.id, true); refresh();
     })));
     c.appendChild(row);

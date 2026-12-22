@@ -3,6 +3,7 @@
 // Un moteur = une description (catalogue vérifié + réglages utilisateur) + un ADAPTATEUR (protocole officiel documenté).
 // Les clés/comptes ne sont PAS gérés ici : chaque moteur s'appuie sur un fournisseur du pool chiffré (engine-pool.js), ce qui
 // réutilise multi-comptes, rotation, quarantaines et traçabilité. Rien n'est déclaré « disponible » sans clé + adaptateur réel.
+const LINUX = process.platform === 'linux';
 const fs = require('fs');
 const path = require('path');
 const { withKeys, classifyProviderError } = require('./engine-pool');
@@ -27,8 +28,8 @@ const CATALOG = [
   // image SDXL 1024 × 1024 en 15 s, transcription Whisper exacte d'une phrase française en 0,7 s. Hébergement européen ; les données quittent l'ordinateur.
   { id: 'ovh-sdxl', name: 'Stable Diffusion XL — OVHcloud (gratuit, sans compte)', vendor: 'OVHcloud AI Endpoints', category: 'image', capabilities: ['text-to-image'], adapter: 'ovh-images', model: 'stable-diffusion-xl-base-v10', squareOnly: true, noProvider: true, provider: { label: 'OVHcloud AI Endpoints (anonyme)', baseUrl: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1' }, auth: 'aucune (accès anonyme officiel)', cost: 'gratuit (accès anonyme)', quotas: '2 images / minute par adresse IP', limitations: 'texte → image seulement (pas de modification) ; images CARRÉES 1024 × 1024 uniquement (autre format : signalé) ; ~15 s par image ; consignes en anglais mieux suivies', priority: 4, docs: 'https://help.ovhcloud.com/csm/fr-public-cloud-ai-endpoints-capabilities' },
   { id: 'ovh-whisper', name: 'Whisper large v3 turbo — OVHcloud (gratuit, sans compte)', vendor: 'OVHcloud AI Endpoints', category: 'audio', capabilities: ['speech-to-text'], adapter: 'ovh-stt', model: 'whisper-large-v3-turbo', noProvider: true, provider: { label: 'OVHcloud AI Endpoints (anonyme)', baseUrl: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1' }, auth: 'aucune (accès anonyme officiel)', cost: 'gratuit (accès anonyme)', quotas: '2 transcriptions / minute par adresse IP', limitations: 'l’audio est envoyé à OVHcloud (non local) ; formats courants acceptés (wav, mp3, m4a, webm…)', priority: 3, docs: 'https://help.ovhcloud.com/csm/fr-public-cloud-ai-endpoints-capabilities' },
-  { id: 'windows-tts', name: 'Voix de Windows (hors ligne)', vendor: 'Microsoft (Windows)', category: 'voice', capabilities: ['text-to-speech'], adapter: 'windows-tts', model: '', noProvider: true, local: true, provider: { label: 'Windows (local)', baseUrl: 'local:sapi' }, auth: 'aucune', cost: 'gratuit, hors ligne', quotas: 'aucun', limitations: 'voix installées dans Windows (Paramètres › Heure et langue › Voix)', priority: 4 },
-  { id: 'windows-stt', name: 'Dictée de Windows (hors ligne)', vendor: 'Microsoft (Windows)', category: 'audio', capabilities: ['speech-to-text'], adapter: 'windows-stt', model: 'fr-FR', noProvider: true, local: true, provider: { label: 'Windows (local)', baseUrl: 'local:sapi' }, auth: 'aucune', cost: 'gratuit, hors ligne', quotas: 'aucun', limitations: 'reconnaissance de la voix parlée uniquement ; qualité limitée (bruit, musique, plusieurs voix)', priority: 4 },
+  { id: 'windows-tts', name: LINUX ? 'Voix du système (hors ligne)' : 'Voix de Windows (hors ligne)', vendor: LINUX ? 'espeak-ng' : 'Microsoft (Windows)', category: 'voice', capabilities: ['text-to-speech'], adapter: 'windows-tts', model: '', noProvider: true, local: true, provider: { label: LINUX ? 'Système (local)' : 'Windows (local)', baseUrl: 'local:sapi' }, auth: 'aucune', cost: 'gratuit, hors ligne', quotas: 'aucun', limitations: LINUX ? 'nécessite le paquet espeak-ng ; voix synthétique simple' : 'voix installées dans Windows (Paramètres › Heure et langue › Voix)', priority: 4 },
+  { id: 'windows-stt', name: LINUX ? 'Dictée hors ligne (Windows seulement)' : 'Dictée de Windows (hors ligne)', vendor: 'Microsoft (Windows)', category: 'audio', capabilities: ['speech-to-text'], adapter: 'windows-stt', model: 'fr-FR', noProvider: true, local: true, provider: { label: LINUX ? 'Système (local)' : 'Windows (local)', baseUrl: 'local:sapi' }, auth: 'aucune', cost: 'gratuit, hors ligne', quotas: 'aucun', limitations: 'reconnaissance de la voix parlée uniquement ; qualité limitée (bruit, musique, plusieurs voix)', priority: 4 },
   { id: 'openai-stt', name: 'Transcription Whisper (OpenAI)', vendor: 'OpenAI', category: 'audio', capabilities: ['speech-to-text'], adapter: 'openai-stt', model: 'whisper-1', provider: OPENAI, auth: 'clé OpenAI (Bearer)', cost: 'payant à l’usage (tarifs OpenAI)', quotas: 'selon le compte OpenAI', limitations: 'fichier ≤ 25 Mo', priority: 1, docs: 'https://platform.openai.com/docs/api-reference/audio/createTranscription' },
   { id: 'silane-3-pro', name: '« Silane 3 Pro »', vendor: '—', category: 'image', capabilities: [], adapter: null, fixedStatus: 'not_identified', limitations: 'Aucun modèle public portant ce nom n’a été trouvé : non intégré (pas d’invention).', priority: 99 },
   { id: 'openai-tts', name: 'Synthèse vocale OpenAI', vendor: 'OpenAI', category: 'voice', capabilities: ['text-to-speech'], adapter: 'openai-tts', model: 'gpt-4o-mini-tts', provider: OPENAI, auth: 'clé OpenAI (Bearer)', cost: 'payant à l’usage (tarifs OpenAI)', quotas: 'selon le compte OpenAI', limitations: 'voix synthétiques prédéfinies uniquement (aucun clonage de voix)', priority: 1, docs: 'https://platform.openai.com/docs/api-reference/audio/createSpeech' },
@@ -127,13 +128,13 @@ const ADAPTERS = {
   // Moteurs locaux de Windows (win-media.js) : aucune donnée ne quitte l'ordinateur.
   'windows-tts': {
     async run({ input, local }) {
-      if (!local || !local.winMedia || !local.winMedia.available) throw Error('voix de Windows indisponibles (Windows uniquement)');
+      if (!local || !local.winMedia || !local.winMedia.available) throw Error('voix du système indisponibles');
       const r = await local.winMedia.speak(input.prompt, { voice: input.voice || '', rate: input.rate || 0 });
       try { const buf = fs.readFileSync(r.file); return { mime: 'audio/wav', b64: buf.toString('base64'), text: '', modelReturned: r.voice }; } finally { try { fs.rmSync(r.file, { force: true }); } catch {} }
     },
     async check({ local }) {
       const c = local && local.winMedia ? await local.winMedia.capabilities() : null;
-      if (!c || !c.voices.length) throw Error('aucune voix Windows installée');
+      if (!c || !c.voices.length) throw Error(LINUX ? 'aucune voix installée (paquet espeak-ng)' : 'aucune voix Windows installée');
       return { detail: c.voices.length + ' voix : ' + c.voices.map(v => v.name + ' (' + v.culture + ')').join(', ') };
     }
   },
@@ -149,7 +150,7 @@ const ADAPTERS = {
     },
     async check({ model, local }) {
       const c = local && local.winMedia ? await local.winMedia.capabilities() : null;
-      if (!c || !c.recognizers.length) throw Error('aucun reconnaisseur vocal installé dans Windows');
+      if (!c || !c.recognizers.length) throw Error(LINUX ? 'dictée hors ligne indisponible sous Linux' : 'aucun reconnaisseur vocal installé dans Windows');
       return { detail: 'reconnaisseurs : ' + c.recognizers.join(', ') + (c.recognizers.includes(model || 'fr-FR') ? '' : ' (langue ' + (model || 'fr-FR') + ' absente)') };
     }
   },

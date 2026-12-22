@@ -2,7 +2,7 @@
 // annulation, extension forcée, refus des formats/contenus invalides, PDF via fenêtre masquée, identification de version.
 const fs = require('fs'), path = require('path'), os = require('os'), Module = require('module');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(c ? '  ✔' : '  ✘ ECHEC:', m); };
-const D = fs.mkdtempSync(path.join(os.tmpdir(), 'cexp-')); process.env.APP_DATA_TEST = D; process.env.AGENT_TASKS_DIR_TEST = path.join(D, 'agent-tasks');
+const D = fs.mkdtempSync(path.join(os.tmpdir(), 'cexp-')); process.env.APP_DATA_TEST = D; process.env.OMNI_SERVICE_DISABLE = '1'; process.env.AGENT_TASKS_DIR_TEST = path.join(D, 'agent-tasks');
 const OUT = path.join(D, 'sortie'); fs.mkdirSync(OUT, { recursive: true });
 const CE = require(process.env.SRC + '/chat-export.js');
 const h = {}; let dlgOpts = null, dlgNext = null, pdfHtml = null, winOpts = null, destroyed = false;

@@ -75,7 +75,7 @@
     else if (vOk.length) put('vision', 'available', vOk.length + ' modèle(s) ont réellement analysé une image', vOk);
     else put('vision', 'unverified', 'envoi d’images intégré ; aucun modèle n’a encore analysé d’image avec succès');
     // PDF (lecture : pdfRead ; OCR des pages scannées : app.ocr)
-    const ocrTxt = app.pdfRead ? (app.ocr ? ' ; OCR Windows des pages scannées' : ' ; pages scannées : OCR indisponible') : '';
+    const ocrTxt = app.pdfRead ? (app.ocr ? ' ; ' + ((typeof window !== 'undefined' && window.SYS && window.SYS.ocr) || 'OCR Windows') + ' des pages scannées' : ' ; pages scannées : OCR indisponible') : '';
     if (app.pdfExport && !app.pdfRead) put('pdf', 'partial', 'export des conversations en PDF disponible ; lecture du contenu des PDF joints non intégrée');
     else if (app.pdfExport && app.pdfRead) put('pdf', 'available', 'lecture (texte des PDF, DOCX, ODT…) et export PDF' + ocrTxt);
     else if (app.pdfRead) put('pdf', 'available', 'lecture des PDF joints' + ocrTxt);

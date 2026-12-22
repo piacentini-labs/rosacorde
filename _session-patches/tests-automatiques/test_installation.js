@@ -20,8 +20,8 @@ ok(/Get-NetTCPConnection -State Listen/.test(code) && !/Start-Process/.test(code
 const bat = fs.readFileSync(path.join(root, 'Demarrer-Rosacorde.bat'), 'utf8');
 ok(/electron\.exe/.test(bat) && /installer\.ps1/.test(bat), 'lanceur : démarre l’application, ou lance l’installation guidée si Electron manque');
 ok(fs.existsSync(path.join(root, 'Lancer-la-copie.bat')), 'ancien lanceur conservé');
-const bats = ['Demarrer-Rosacorde.bat', 'Installer-ou-verifier.bat', 'Lancer-la-copie.bat', path.join('outils-installation', 'Installer.bat')].filter(f => fs.existsSync(path.join(root, f)));
-ok(bats.length >= 4 && bats.every(f => { const t = fs.readFileSync(path.join(root, f), 'latin1'); return !/[^\r]\n/.test(t) && !/[\x80-\xff]/.test(t); }), 'fichiers .bat : fins de ligne Windows (CRLF) et ASCII seulement (' + bats.length + ')');
+const bats = ['Demarrer-Rosacorde.bat', 'Installer-ou-verifier.bat', 'Lancer-la-copie.bat', path.join('outils-construction', 'windows-sans-exe', 'Installer.bat'), path.join('outils-construction', 'windows-portable', 'Lancer-Rosacorde.bat'), path.join('outils-construction', 'windows-portable', 'Ajouter-OmniRoute.bat')].filter(f => fs.existsSync(path.join(root, f)));
+ok(bats.length === 6 && bats.every(f => { const t = fs.readFileSync(path.join(root, f), 'latin1'); return !/[^\r]\n/.test(t) && !/[\x80-\xff]/.test(t); }), 'fichiers .bat : fins de ligne Windows (CRLF) et ASCII seulement (' + bats.length + ')');
 
 console.log('\n[I2] Analyse syntaxique et exécution réelle (vérification seule)');
 if (process.platform !== 'win32') { ok(true, 'hors Windows : étape ignorée'); }

@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), Module = require('module');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(c ? '  ✔' : '  ✘ ECHEC:', m); };
 const D = fs.mkdtempSync(path.join(os.tmpdir(), 'consol-main-'));
-process.env.APP_DATA_TEST = path.join(D, 'userData'); process.env.AGENT_TASKS_DIR_TEST = path.join(D, 'userData', 'agent-tasks'); process.env.PROJETS_BASE_TEST = path.join(D, 'Projets');
+process.env.APP_DATA_TEST = path.join(D, 'userData'); process.env.OMNI_SERVICE_DISABLE = '1'; process.env.AGENT_TASKS_DIR_TEST = path.join(D, 'userData', 'agent-tasks'); process.env.PROJETS_BASE_TEST = path.join(D, 'Projets');
 const ROOT = path.join(D, 'Projets', '02-TEST', 'projet'); fs.mkdirSync(ROOT, { recursive: true }); fs.mkdirSync(process.env.APP_DATA_TEST, { recursive: true });
 const h = {}, appEv = {};
 const el = { app: { requestSingleInstanceLock: () => true, whenReady: () => ({ then(f) { setImmediate(f); } }), on(ev, f) { (appEv[ev] = appEv[ev] || []).push(f); }, quit() {}, getPath: () => process.env.APP_DATA_TEST, relaunch() {}, exit() {}, getVersion: () => '0' },

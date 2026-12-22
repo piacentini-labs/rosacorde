@@ -22,7 +22,8 @@ function realKey(p) {
     const up = path.dirname(cur); if (up === cur) break;
     rest.unshift(path.basename(cur)); cur = up;
   }
-  return (path.join(cur, ...rest).replace(/[\\/]+$/, '') + path.sep).toLowerCase();
+  const k = path.join(cur, ...rest).replace(/[\\/]+$/, '') + path.sep;
+  return process.platform === 'win32' ? k.toLowerCase() : k; // Linux distingue les majuscules
 }
 
 function createProjectStore({ dir, checkFolder = () => '', now = () => new Date().toISOString(), autonomousDefault = null }) {

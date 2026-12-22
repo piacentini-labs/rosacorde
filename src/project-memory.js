@@ -13,7 +13,8 @@ const KINDS = ['décision', 'objectif', 'préférence', 'fichier', 'tâche', 'r�
 const MAX_ENTRIES = 300, MAX_TEXT = 2000;
 const SECRET_RE = /(sk-[A-Za-z0-9_-]{12,}|cfat_[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{20,}|ghp_[A-Za-z0-9]{20,}|xox[bpa]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(mot de passe|password|passwd|api[_ -]?key|clé api|token|secret)\s*[:=]\s*\S{4,})/i;
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/\s+$/g, '').slice(0, max);
-const scopeKey = scope => crypto.createHash('sha1').update(String(scope).toLowerCase()).digest('hex').slice(0, 20);
+// Chemin Linux (« projet:/… ») : les majuscules comptent, « Site » et « site » sont deux projets. Chemin Windows : inchangé.
+const scopeKey = scope => crypto.createHash('sha1').update(/^projet:\//.test(scope) ? String(scope) : String(scope).toLowerCase()).digest('hex').slice(0, 20);
 const normScope = s => { const t = String(s || '').trim(); return !t || t === 'general' ? 'general' : 'projet:' + t.replace(/^projet:/i, '').replace(/[\\/]+$/, ''); };
 
 function createProjectMemory({ dir, now = () => Date.now() }) {
@@ -22,7 +23,7 @@ function createProjectMemory({ dir, now = () => Date.now() }) {
   function read(scope) {
     const sc = normScope(scope);
     try { const j = JSON.parse(fs.readFileSync(fileOf(sc), 'utf8')); if (j && j.scope === sc && Array.isArray(j.entries)) return j; } catch {}
-    return { scope: sc, label: sc === 'general' ? 'Mémoire générale (mode Conversation)' : path.basename(sc.slice(7)) || sc.slice(7), enabled: true, entries: [], createdAt: new Date(now()).toISOString() };
+    return { scope: sc, label: sc === 'general' ? 'Mémoire générale (mode Conversation)' : sc.slice(7).split(/[\\/]/).filter(Boolean).pop() || sc.slice(7), enabled: true, entries: [], createdAt: new Date(now()).toISOString() };
   }
   function write(m) {
     fs.mkdirSync(root(), { recursive: true });
@@ -103,4 +104,4 @@ function parseRemember(q) {
   return { kind, text };
 }
 
-module.exports = { createProjectMemory, memoryNote, parseRemember, normScope, KINDS, SECRET_RE };
+module.exports = { scopeKey, createProjectMemory, memoryNote, parseRemember, normScope, KINDS, SECRET_RE };

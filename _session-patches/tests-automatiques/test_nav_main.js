@@ -15,6 +15,7 @@ process.env.PROJETS_BASE_TEST = B;
 // : tout l'ordinateur est navigable. « Dehors » = dossier hors de Projets ; « protégé » = zone AppData (inaccessible hors de Projets).
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'dehors-')); fs.mkdirSync(path.join(OUT, 'Images', 'vacances'), { recursive: true }); fs.writeFileSync(path.join(OUT, 'Images', 'note.txt'), 'NOTE IMAGES');
 const PROT = fs.mkdtempSync(path.join(os.tmpdir(), 'protege-')); fs.mkdirSync(path.join(PROT, 'Local', 'Prog'), { recursive: true });
+if (process.platform === 'linux') process.env.XDG_CONFIG_HOME = PROT; // équivalent Linux d'AppData
 process.env.APPDATA = PROT; process.env.LOCALAPPDATA = path.join(PROT, 'Local');
 const h = {};
 const el = { app: { requestSingleInstanceLock: () => true, whenReady: () => ({ then(f) { setImmediate(f); } }), on() {}, quit() {}, relaunch() {}, exit() {} }, BrowserWindow: function () { return { webContents: { on() {}, focus() {} }, loadFile() {}, on() {} }; }, ipcMain: { handle: (n, f) => { h[n] = f; } }, shell: {}, Menu: { buildFromTemplate: () => ({ popup() {} }) }, dialog: {} };
@@ -42,7 +43,7 @@ setTimeout(async () => {
   o = await call('nav-list', path.parse(OUT).root);
   ok(o.parent === '::pc' && o.name, 'racine d’un disque : le retour mène à « Ce PC »');
   o = await call('nav-list', '::pc');
-  ok(o.pc && o.parent === '.' && o.entries.some(e => /^Disque [A-Z]:\\$/.test(e.name)), '« Ce PC » : liste des disques (retour vers Projets)');
+  ok(o.pc && o.parent === '.' && o.entries.some(e => (process.platform === 'win32' ? /^Disque [A-Z]:\\$/.test(e.name) : e.rel === '/')), '« Ce PC » : liste des disques (retour vers Projets)');
   o = await call('nav-list', '02-LOGICIELS');
   ok(o.parent === '.' && o.rel === '02-LOGICIELS', 'dossiers de Projets : jetons relatifs inchangés');
   o = await call('nav-list', path.join(B, '02-LOGICIELS', 'Email-en-masse'));

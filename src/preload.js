@@ -1,6 +1,18 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
+// Système et mode (installé / portable), transmis par le processus principal au lancement.
+const ENV = (() => { try { const a = process.argv.find(x => x.startsWith('--rosacorde-env=')); return JSON.parse(decodeURIComponent(a.slice(a.indexOf('=') + 1))); } catch { return {}; } })();
+// Version portable déplacée, ou réglages importés : le stockage de l'interface est mis à jour ici, avant les scripts de la page.
+if (ENV.interfaceAFaire) {
+  try {
+    const r = ipcRenderer.sendSync('interface-corriger', { ...localStorage });
+    if (r) { for (const [k, v] of Object.entries(r)) localStorage.setItem(k, v); ipcRenderer.sendSync('interface-faite'); }
+  } catch (e) { console.error('réglages de l’interface non corrigés : ' + e.message); }
+}
+
 contextBridge.exposeInMainWorld('api', {
+  env: { plateforme: ENV.plateforme || '', mode: ENV.mode || '', chiffrement: ENV.chiffrement || '' },
+  portableExporter: r => ipcRenderer.invoke('portable-exporter', r), dossierProjetsChoisir: d => ipcRenderer.invoke('dossier-projets-choisir', !!d),
   categories: () => ipcRenderer.invoke('categories'),
   setCategory: n => ipcRenderer.invoke('set-category', n),
   setRoot: n => ipcRenderer.invoke('set-root', n),
